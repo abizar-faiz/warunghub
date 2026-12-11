@@ -1,191 +1,484 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $warung->warung_name }} - WarungHub</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="bg-gray-50 text-gray-800 antialiased">
+<x-public-layout :title="$warung->name.' - Warunghub'">
+    @php
+        $typeLabels = [
+            'paket' => 'Paket satu orang',
+            'nasi' => 'Nasi',
+            'lauk' => 'Lauk',
+            'minuman' => 'Minuman',
+            'camilan' => 'Camilan',
+        ];
+        $rule = $summary['rule'];
+        $menuIndex = [];
+        foreach ($menuRows as $rows) {
+            foreach ($rows as $row) {
+                $menuIndex[$row['menu']->id] = [
+                    'id' => $row['menu']->id,
+                    'name' => $row['menu']->name,
+                    'price' => $row['menu']->price,
+                    'type' => $row['menu']->menu_type,
+                    'status' => $row['status'],
+                ];
+            }
+        }
 
-    <!-- Navbar -->
-    <nav class="bg-white border-b border-gray-200 sticky top-0 z-30">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-            <a href="{{ route('home', ['lat' => request('lat'), 'lng' => request('lng'), 'location_label' => request('location_label')]) }}"
-               class="inline-flex items-center gap-2 text-sm font-semibold text-gray-700 hover:text-orange-600">
-                &larr; Kembali ke Daftar Warung
-            </a>
-            <span class="font-bold text-lg text-gray-900">Warung<span class="text-orange-600">Hub</span></span>
-        </div>
-    </nav>
+        $ruleConfig = $rule ? [
+            'minimum' => (int) $rule->minimum_subtotal,
+            'fee_type' => $rule->delivery_fee_type,
+            'fee' => (int) $rule->delivery_fee,
+            'packaging' => (int) $rule->packaging_fee_per_person,
+            'packaging_known' => $rule->packagingFeeKnown(),
+            'order_fee' => (int) $rule->order_fee,
+            'order_fee_known' => $rule->orderFeeKnown(),
+            'fees_known' => $rule->feesKnown(),
+        ] : null;
+    @endphp
 
-    <main class="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        @php
-            $rule = $warung->deliveryRules->first();
-        @endphp
+    <article class="wrap py-6">
+        <nav aria-label="Breadcrumb" class="mb-4">
+            <a href="{{ route('home') }}" class="btn btn-quiet">&larr; Semua warung</a>
+        </nav>
 
-        <!-- Kartu Profil Warung -->
-        <div class="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-            <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
-                <div>
-                    <div class="flex flex-wrap gap-1.5 mb-2">
-                        @foreach($warung->categories as $cat)
-                            <span class="bg-orange-50 text-orange-700 text-xs font-semibold px-2.5 py-0.5 rounded-md">
-                                {{ $cat->category_name }}
-                            </span>
-                        @endforeach
-                        @if($distanceKm !== null)
-                            <span class="bg-emerald-50 text-emerald-700 text-xs font-semibold px-2.5 py-0.5 rounded-md">
-                                Jarak {{ $distanceKm }} km dari {{ $locationLabel }}
-                            </span>
-                        @endif
-                    </div>
-
-                    <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900">{{ $warung->warung_name }}</h1>
-                    <p class="text-sm text-gray-600 mt-1">{{ $warung->description }}</p>
-                    <p class="text-xs text-gray-500 mt-3"><strong>Alamat Fisik:</strong> {{ $warung->address }}</p>
-                    <p class="text-xs text-gray-500 mt-1"><strong>No. WhatsApp:</strong> +{{ $warung->whatsapp }}</p>
+        <header class="grid gap-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
+            <div>
+                <div class="flex flex-wrap items-center gap-1">
+                    <span class="tag tag-{{ $summary['status_tone'] }}">{{ $summary['status_label'] }}</span>
+                    @foreach($warung->categories as $category)
+                        <span class="tag">{{ $category->name }}</span>
+                    @endforeach
                 </div>
 
-                <!-- Kotak Ketentuan Delivery -->
-                @if($rule)
-                    <div class="bg-orange-50 border border-orange-100 rounded-xl p-4 text-xs space-y-1.5 shrink-0 md:w-72">
-                        <h3 class="font-bold text-orange-900 text-sm mb-2">Ketentuan Layanan Delivery</h3>
-                        <div class="flex justify-between">
-                            <span class="text-gray-600">Jenis Layanan:</span>
-                            <span class="font-semibold text-gray-900">{{ ucfirst(str_replace('_', ' ', $rule->delivery_type)) }}</span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-gray-600">Radius Maksimal:</span>
-                            <span class="font-semibold text-gray-900">{{ $rule->max_distance_km }} km</span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-gray-600">Minimum Pembelian:</span>
-                            <span class="font-semibold text-gray-900">Rp{{ number_format($rule->minimum_order, 0, ',', '.') }}</span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-gray-600">Ongkos Kirim:</span>
-                            <span class="font-semibold text-gray-900">
-                                {{ $rule->is_fee_confirmed ? 'Rp' . number_format($rule->delivery_fee, 0, ',', '.') : 'Perlu Dikonfirmasi' }}
-                            </span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-gray-600">Biaya Kemasan:</span>
-                            <span class="font-semibold text-gray-900">
-                                {{ $rule->is_fee_confirmed ? 'Rp' . number_format($rule->packaging_fee, 0, ',', '.') : 'Perlu Dikonfirmasi' }}
-                            </span>
-                        </div>
+                <h1 class="display mt-3 text-3xl sm:text-4xl">{{ $warung->name }}</h1>
+                <p class="lede mt-2">{{ $warung->description }}</p>
+
+                <dl class="mt-4 max-w-lg">
+                    <div class="data-row">
+                        <dt>Jam hari ini</dt>
+                        <dd>{{ $summary['today_label'] }}</dd>
+                    </div>
+                    <div class="data-row">
+                        <dt>Pengantaran</dt>
+                        <dd>{{ $summary['delivery_label'] ?? 'Belum ada layanan terkonfirmasi' }}</dd>
+                    </div>
+                    <div class="data-row">
+                        <dt>Ongkir dan minimum</dt>
+                        <dd>
+                            {{ $summary['fee_label'] ?? 'Ongkir perlu konfirmasi' }}
+                            @if($rule)
+                                &middot; min. Rp{{ number_format($rule->minimum_subtotal, 0, ',', '.') }}
+                            @endif
+                        </dd>
+                    </div>
+                    <div class="data-row">
+                        <dt>Alamat</dt>
+                        <dd>{{ $warung->address }}</dd>
+                    </div>
+                    <div class="data-row">
+                        <dt>WhatsApp</dt>
+                        <dd>+{{ $warung->whatsapp }}</dd>
+                    </div>
+                </dl>
+
+                @if(! $summary['is_open'])
+                    <div class="notice notice-warn mt-4" role="status">
+                        <p class="font-bold">Warung sedang tutup.</p>
+                        <p class="mt-1">
+                            {{ $summary['next_open'] ?? 'Jadwal buka belum tersedia.' }}.
+                            Kamu masih bisa menanyakan ketersediaan lewat WhatsApp.
+                        </p>
                     </div>
                 @endif
             </div>
 
-            <!-- Jadwal Operasional -->
-            @if($warung->operatingHours->isNotEmpty())
-                <div class="mt-6 pt-5 border-t border-gray-100">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Jadwal Operasional</h3>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2 text-xs">
-                        @foreach($warung->operatingHours as $hour)
-                            <div class="bg-gray-50 rounded-lg p-2 text-center border border-gray-100">
-                                <div class="font-bold text-gray-800">{{ $hour->day }}</div>
-                                @if($hour->is_closed)
-                                    <div class="text-red-600 font-medium mt-0.5">Tutup</div>
-                                @else
-                                    <div class="text-gray-600 mt-0.5">{{ substr($hour->open_time, 0, 5) }} - {{ substr($hour->close_time, 0, 5) }}</div>
-                                @endif
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-            @endif
-        </div>
-
-        <!-- Kotak Draf Pesan WhatsApp -->
-        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
-                <h2 class="text-base font-bold text-emerald-900">Tanyakan / Pesan via WhatsApp</h2>
-                <button type="button" onclick="copyPhone('{{ $warung->whatsapp }}')"
-                    class="text-xs bg-white border border-emerald-300 text-emerald-800 px-3 py-1 rounded-lg hover:bg-emerald-100 font-medium cursor-pointer self-start">
-                    Salin Nomor WA (+{{ $warung->whatsapp }})
-                </button>
+            <div>
+                @if($warung->photo)
+                    <img class="photo" src="{{ asset('storage/'.$warung->photo) }}" alt="Foto {{ $warung->name }}" width="640" height="360">
+                @else
+                    <span class="photo-placeholder">Foto warung belum tersedia</span>
+                @endif
             </div>
-            <p class="text-xs text-emerald-800 mb-3">
-                Anda dapat meninjau atau mengubah draf pesan di bawah ini sebelum membuka aplikasi WhatsApp. Konfirmasi stok, alamat lengkap, dan pembayaran dilakukan langsung dengan pemilik warung.
-            </p>
-            <textarea id="waDraftBox" rows="3"
-                class="w-full rounded-xl border-emerald-300 text-sm text-gray-800 focus:border-emerald-600 focus:ring-emerald-600 mb-3">{{ $defaultDraft }}</textarea>
-            <button type="button" onclick="openWhatsApp()"
-                class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded-xl text-sm transition cursor-pointer">
-                Buka WhatsApp Sekarang &rarr;
-            </button>
-        </div>
+        </header>
 
-        <!-- Daftar Menu -->
-        <div>
-            <h2 class="text-xl font-bold text-gray-900 mb-4">Daftar Menu & Harga</h2>
-
-            @if($warung->menus->isEmpty())
-                <div class="bg-white rounded-xl border border-gray-200 p-6 text-center text-sm text-gray-500">
-                    Warung ini belum menambahkan daftar menu aktif. Gunakan tombol WhatsApp di atas untuk menanyakan menu hari ini.
+        <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+            <div>
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 class="display text-2xl">Menu hari ini</h2>
+                    <p class="meta">Status dari konfirmasi terakhir warung</p>
                 </div>
-            @else
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    @foreach($warung->menus as $menu)
-                        <div class="bg-white rounded-xl border border-gray-200 p-4 flex flex-col justify-between gap-3">
-                            <div>
-                                <div class="flex items-start justify-between gap-2">
-                                    <h3 class="font-bold text-gray-900 text-base">{{ $menu->menu_name }}</h3>
-                                    @if($menu->availability === 'tersedia')
-                                        <span class="bg-emerald-100 text-emerald-800 text-xs font-semibold px-2 py-0.5 rounded shrink-0">Tersedia</span>
-                                    @elseif($menu->availability === 'habis')
-                                        <span class="bg-red-100 text-red-800 text-xs font-semibold px-2 py-0.5 rounded shrink-0">Habis</span>
-                                    @else
-                                        <span class="bg-amber-100 text-amber-800 text-xs font-semibold px-2 py-0.5 rounded shrink-0">Belum Diperbarui</span>
-                                    @endif
+
+                @if($menuRows->isEmpty())
+                    <div class="notice notice-warn mt-4">
+                        Warung belum menambahkan menu aktif. Tanyakan menu hari ini lewat WhatsApp.
+                    </div>
+                @else
+                    @foreach($menuRows as $type => $rows)
+                        <section class="menu-group" aria-labelledby="group-{{ $type }}">
+                            <div class="menu-group-head">
+                                <h3 class="font-extrabold" id="group-{{ $type }}">{{ $typeLabels[$type] ?? ucfirst($type) }}</h3>
+                                <p class="meta">{{ $rows->count() }} menu</p>
+                            </div>
+
+                            @foreach($rows as $row)
+                                @php $menu = $row['menu']; @endphp
+                                <div class="menu-item" data-menu-id="{{ $menu->id }}" data-unavailable="{{ $row['status'] === 'tersedia' ? 'false' : 'true' }}">
+                                    <div>
+                                        <div class="flex flex-wrap items-baseline gap-2">
+                                            <h4 class="font-bold">{{ $menu->name }}</h4>
+                                            @if($row['status'] === 'tersedia')
+                                                <span class="tag tag-ok">Tersedia</span>
+                                            @elseif($row['status'] === 'habis')
+                                                <span class="tag tag-bad">Habis</span>
+                                            @else
+                                                <span class="tag tag-warn">Belum diperbarui</span>
+                                            @endif
+                                        </div>
+                                        <p class="meta mt-1">{{ $menu->description ?: 'Tanpa deskripsi' }} &middot; {{ $menu->portion_size ?: 'Porsi standar' }}</p>
+                                        @if($row['record'])
+                                            <p class="meta mt-1">
+                                                Dikonfirmasi {{ $row['record']->confirmed_at->format('H:i') }}, berlaku sampai {{ $row['record']->valid_until->format('H:i') }}
+                                            </p>
+                                        @else
+                                            <p class="meta mt-1">Belum ada konfirmasi berlaku hari ini</p>
+                                        @endif
+                                    </div>
+
+                                    <div class="flex flex-col items-end gap-2">
+                                        <p class="money">Rp{{ number_format($menu->price, 0, ',', '.') }}</p>
+                                        <div class="stepper" role="group" aria-label="Jumlah {{ $menu->name }}">
+                                            <button type="button" data-step="-1" aria-label="Kurangi {{ $menu->name }}" disabled>-</button>
+                                            <output data-qty="0">0</output>
+                                            <button type="button" data-step="1" aria-label="Tambah {{ $menu->name }}" @disabled($row['status'] !== 'tersedia' || ! $summary['is_open'])>+</button>
+                                        </div>
+                                    </div>
                                 </div>
-                                <p class="text-xs text-gray-500 mt-1">{{ $menu->description }}</p>
-                                @if($menu->status_updated_at)
-                                    <p class="text-[11px] text-gray-400 mt-1">Status diperbarui: {{ $menu->status_updated_at->diffForHumans() }}</p>
-                                @endif
-                            </div>
-
-                            <div class="flex items-center justify-between pt-3 border-t border-gray-100">
-                                <span class="font-extrabold text-orange-600 text-base">
-                                    Rp{{ number_format($menu->price, 0, ',', '.') }}
-                                </span>
-                                <button type="button"
-                                    onclick="setMenuDraft('{{ addslashes($menu->menu_name) }}', '{{ number_format($menu->price, 0, ',', '.') }}')"
-                                    class="text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 px-3 py-1.5 rounded-lg transition cursor-pointer">
-                                    + Masukkan ke Draf WA
-                                </button>
-                            </div>
-                        </div>
+                            @endforeach
+                        </section>
                     @endforeach
+                @endif
+
+                <div class="detail-disclosures">
+                    <details>
+                        <summary>Ketentuan biaya dan ongkir</summary>
+                        <div class="pt-2">
+                            @if($servingRules->isEmpty())
+                                <p class="lede">Belum ada layanan terkonfirmasi. Hubungi warung untuk menanyakan cakupan antar.</p>
+                            @else
+                                <ul class="card-grid fixed-2">
+                                    @foreach($servingRules as $servingRule)
+                                        <li>
+                                            <h4 class="font-extrabold">{{ $servingRule->delivery_type === 'mandiri' ? 'Kurir warung' : 'Pihak ketiga' }}</h4>
+                                            <p class="meta mt-1">Cakupan {{ $servingRule->location?->label() ?? 'wilayah' }}</p>
+                                            <dl class="mt-2">
+                                                <div class="data-row">
+                                                    <dt>Minimum pembelian</dt>
+                                                    <dd>Rp{{ number_format($servingRule->minimum_subtotal, 0, ',', '.') }}</dd>
+                                                </div>
+                                                <div class="data-row">
+                                                    <dt>Ongkir</dt>
+                                                    <dd>
+                                                        @if($servingRule->delivery_fee_type === 'free')
+                                                            Gratis
+                                                        @elseif($servingRule->delivery_fee_type === 'fixed')
+                                                            Rp{{ number_format($servingRule->delivery_fee, 0, ',', '.') }}
+                                                        @else
+                                                            Perlu konfirmasi
+                                                        @endif
+                                                    </dd>
+                                                </div>
+                                                <div class="data-row">
+                                                    <dt>Kemasan per orang</dt>
+                                                    <dd>{{ $servingRule->packagingFeeKnown() ? 'Rp'.number_format($servingRule->packaging_fee_per_person, 0, ',', '.') : 'Perlu konfirmasi' }}</dd>
+                                                </div>
+                                                <div class="data-row">
+                                                    <dt>Biaya per pesanan</dt>
+                                                    <dd>{{ $servingRule->orderFeeKnown() ? 'Rp'.number_format($servingRule->order_fee, 0, ',', '.') : 'Perlu konfirmasi' }}</dd>
+                                                </div>
+                                                <div class="data-row">
+                                                    <dt>Tarif diverifikasi</dt>
+                                                    <dd>{{ $servingRule->verified_at ? $servingRule->verified_at->format('d M Y') : 'Belum diverifikasi' }}</dd>
+                                                </div>
+                                            </dl>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        </div>
+                    </details>
+
+                    <details>
+                        <summary>Jadwal operasional tujuh hari</summary>
+                        <ul class="card-grid fixed-2 mt-2">
+                            @foreach($warung->operatingHours as $hour)
+                                <li>
+                                    <p class="text-sm font-bold">{{ $hour->dayLabel() }}</p>
+                                    @if($hour->is_closed)
+                                        <p class="meta" style="color: var(--bad)">Tutup</p>
+                                    @else
+                                        <p class="meta">{{ $hour->is_24h ? 'Buka 24 jam' : substr($hour->open_time, 0, 5).' - '.substr($hour->close_time, 0, 5) }}</p>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+
+                        @if($warung->scheduleExceptions->isNotEmpty())
+                            <div class="mt-3">
+                                <h4 class="eyebrow">Pengecualian jadwal</h4>
+                                <ul class="mt-1">
+                                    @foreach($warung->scheduleExceptions as $exception)
+                                        <li class="meta">
+                                            {{ $exception->date->format('d M Y') }}:
+                                            {{ $exception->is_closed ? 'tutup' : substr($exception->open_time, 0, 5).' - '.substr($exception->close_time, 0, 5) }}
+                                            @if($exception->note) ({{ $exception->note }}) @endif
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+                    </details>
                 </div>
-            @endif
+            </div>
+
+            <aside class="order-panel order-panel--desktop" id="pesan" aria-labelledby="pesan-judul">
+                <h2 id="pesan-judul">Pesananmu</h2>
+
+                <div class="order-lines" id="orderLines">
+                    <p class="order-empty">Belum ada menu dipilih. Tambahkan dengan tombol + di daftar menu.</p>
+                </div>
+
+                <div data-gps-scope="navigate" data-gps-url="{{ request()->url() }}">
+                    <span class="field-label">Tujuan pengantaran</span>
+                    @if($point)
+                        <p class="font-semibold">{{ $point }}</p>
+                        <p class="meta">Titik GPS persismu{{ $area ? ', wilayah '.$area->label() : ', di luar wilayah layanan' }}</p>
+                    @else
+                        <p class="font-semibold" style="color: var(--bad)">Lokasi belum diketahui</p>
+                        <p class="meta">Pesan tetap bisa dikirim, tapi tulis titik antar di catatan agar warung tahu tujuannya.</p>
+                    @endif
+                    <button type="button" class="btn btn-ghost mt-2" data-gps-button>
+                        {{ $point ? 'Perbarui lokasi GPS' : 'Pakai GPS saya' }}
+                    </button>
+                    <p class="meta mt-1" data-gps-status role="status"></p>
+                </div>
+
+                <div>
+                    <label class="field-label" for="orderPeople">Jumlah orang</label>
+                    <input class="field" type="number" id="orderPeople" min="1" max="10" value="1" inputmode="numeric">
+                </div>
+
+                <div>
+                    <label class="field-label" for="orderTime">Waktu layanan</label>
+                    <select class="field" id="orderTime">
+                        @foreach($slots as $slot)
+                            <option value="{{ $slot }}" @selected($slot === ($slots[0] ?? null))>{{ $slot }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label class="field-label" for="orderNote">Catatan untuk warung (opsional)</label>
+                    <input class="field" id="orderNote" placeholder="Contoh: tanpa sambal, nasi setengah">
+                </div>
+
+                <div class="order-lines" aria-live="polite">
+                    <div class="order-line"><span>Subtotal</span><span class="money" id="orderSubtotal">Rp0</span></div>
+                    <div class="order-line"><span>Ongkir</span><span id="orderFee">{{ $summary['fee_label'] ?? 'Perlu konfirmasi' }}</span></div>
+                    <div class="order-line"><span>Estimasi</span><span class="money" id="orderTotal">Rp0</span></div>
+                </div>
+
+                <p class="meta" id="orderNotice">
+                    @if($summary['is_open'])
+                        Total estimasi, bukan harga final. Konfirmasi ketersediaan dan biaya dilakukan di WhatsApp.
+                    @else
+                        Warung tutup. Kamu bisa mengirim pertanyaan ketersediaan.
+                    @endif
+                </p>
+
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-primary" id="waOpen" data-open="{{ $summary['is_open'] ? '1' : '0' }}">
+                        {{ $summary['is_open'] ? 'Buka WhatsApp' : 'Tanya ketersediaan' }}
+                    </button>
+                    <button type="button" class="btn btn-ghost" id="waCopy">Salin nomor</button>
+                </div>
+
+                <p class="meta" id="waStatus" role="status"></p>
+            </aside>
         </div>
-    </main>
+    </article>
+
+    <div class="sticky-cta" aria-hidden="false">
+        <div>
+            <p class="meta">Total estimasi</p>
+            <p class="money text-base" id="stickyTotal">Rp0</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="waOpenSticky" data-open="{{ $summary['is_open'] ? '1' : '0' }}">
+            {{ $summary['is_open'] ? 'Pesan via WhatsApp' : 'Tanya ketersediaan' }}
+        </button>
+    </div>
 
     <script>
-        const warungPhone = "{{ $warung->whatsapp }}";
-        const warungName = "{{ addslashes($warung->warung_name) }}";
-        const tujuanLokasi = "{{ addslashes($locationLabel ?? 'lokasi saya') }}";
+        (function () {
+            document.body.classList.add('has-sticky-cta');
 
-        function setMenuDraft(menuName, menuPrice) {
-            const box = document.getElementById('waDraftBox');
-            box.value = `Halo ${warungName}, saya menemukan warung Anda di WarungHub.\nSaya ingin memesan:\n- 1x ${menuName} (Rp${menuPrice})\nTujuan pengantaran: ${tujuanLokasi}\nApakah menu tersedia dan bisa diantar? Terima kasih!`;
-            box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            box.focus();
-        }
+            const menus = @json($menuIndex);
+            const phone = @json($warung->whatsapp);
+            const warungName = @json($warung->name);
+            const warungId = @json($warung->id);
+            const pointLabel = @json($point);
+            const areaId = @json($area?->id);
+            const rule = @json($ruleConfig);
 
-        function openWhatsApp() {
-            const text = encodeURIComponent(document.getElementById('waDraftBox').value);
-            window.open(`https://wa.me/${warungPhone}?text=${text}`, '_blank');
-        }
+            const state = {};
+            const linesEl = document.getElementById('orderLines');
+            const subtotalEl = document.getElementById('orderSubtotal');
+            const totalEl = document.getElementById('orderTotal');
+            const stickyEl = document.getElementById('stickyTotal');
+            const feeEl = document.getElementById('orderFee');
+            const noticeEl = document.getElementById('orderNotice');
+            const statusEl = document.getElementById('waStatus');
+            const isOpen = document.getElementById('waOpen').dataset.open === '1';
 
-        function copyPhone(phone) {
-            navigator.clipboard.writeText('+' + phone);
-            alert('Nomor WhatsApp +' + phone + ' berhasil disalin!');
-        }
+            const rupiah = (value) => 'Rp' + Number(value).toLocaleString('id-ID');
+
+            function peopleCount() {
+                const input = document.getElementById('orderPeople');
+                const people = Number(input.value || 1);
+                return Math.max(1, Math.min(10, people || 1));
+            }
+
+            function render() {
+                const chosen = Object.keys(state).filter((id) => state[id] > 0);
+                const subtotal = chosen.reduce((sum, id) => sum + menus[id].price * state[id], 0);
+
+                if (chosen.length === 0) {
+                    linesEl.innerHTML = '<p class="order-empty">Belum ada menu dipilih. Tambahkan dengan tombol + di daftar menu.</p>';
+                } else {
+                    linesEl.innerHTML = chosen.map(function (id) {
+                        const menu = menus[id];
+                        return '<div class="order-line"><span>' + state[id] + 'x ' + menu.name + '</span><span class="money">' + rupiah(menu.price * state[id]) + '</span></div>';
+                    }).join('');
+                }
+
+                const people = peopleCount();
+                let known = subtotal;
+                if (rule) {
+                    known += rule.fee_type === 'fixed' ? rule.fee : 0;
+                    known += rule.packaging_known ? rule.packaging * people : 0;
+                    known += rule.order_fee_known ? rule.order_fee : 0;
+                }
+
+                subtotalEl.textContent = rupiah(subtotal);
+                totalEl.textContent = subtotal > 0 ? rupiah(known) : rupiah(0);
+                stickyEl.textContent = subtotal > 0 ? rupiah(known) : rupiah(0);
+                document.querySelector('.sticky-cta').classList.toggle('is-visible', subtotal > 0);
+
+                if (rule) {
+                    const missing = [];
+                    if (rule.fee_type === 'confirm') missing.push('ongkir');
+                    if (! rule.packaging_known) missing.push('kemasan');
+                    if (! rule.order_fee_known) missing.push('biaya pesanan');
+                    feeEl.textContent = missing.length ? 'Perlu konfirmasi: ' + missing.join(', ') : (rule.fee_type === 'free' ? 'Gratis' : rupiah(rule.fee));
+                }
+
+                const belowMinimum = rule && subtotal > 0 && subtotal < rule.minimum;
+
+                noticeEl.textContent = belowMinimum
+                    ? 'Minimum pembelian ' + rupiah(rule.minimum) + '. Tambah ' + rupiah(rule.minimum - subtotal) + ' lagi.'
+                    : (isOpen
+                        ? 'Total estimasi, bukan harga final. Konfirmasi ketersediaan dan biaya dilakukan di WhatsApp.'
+                        : 'Warung tutup. Kamu bisa mengirim pertanyaan ketersediaan.');
+
+                document.getElementById('waOpen').disabled = isOpen && (subtotal === 0 || belowMinimum);
+                document.getElementById('waOpenSticky').disabled = isOpen && (subtotal === 0 || belowMinimum);
+            }
+
+            function step(menuId, delta) {
+                const menu = menus[menuId];
+                if (! menu || menu.status !== 'tersedia' || ! isOpen) {
+                    return;
+                }
+                state[menuId] = Math.max(0, Math.min(20, (state[menuId] || 0) + delta));
+                document.querySelector('[data-menu-id="' + menuId + '"] output').textContent = state[menuId];
+                document.querySelector('[data-menu-id="' + menuId + '"] [data-step="-1"]').disabled = state[menuId] === 0;
+                render();
+            }
+
+            document.querySelectorAll('.menu-item').forEach(function (row) {
+                const id = row.dataset.menuId;
+                row.querySelectorAll('[data-step]').forEach(function (button) {
+                    button.addEventListener('click', function () {
+                        step(id, Number(button.dataset.step));
+                    });
+                });
+            });
+
+            function composeMessage() {
+                const time = document.getElementById('orderTime');
+                const note = document.getElementById('orderNote').value.trim();
+                const chosen = Object.keys(state).filter((id) => state[id] > 0);
+
+                if (! isOpen) {
+                    return [
+                        'Halo *' + warungName + '*, saya menemukan warung Anda di *Warunghub*.',
+                        warungName + ' sedang tutup menurut jadwal. Saya ingin menanyakan ketersediaan dan jam buka hari ini.',
+                        note ? 'Catatan: ' + note : '',
+                    ].filter(Boolean).join('\n');
+                }
+
+                const lines = [
+                    'Halo *' + warungName + '*, saya menemukan warung Anda di *Warunghub*.',
+                    'Saya ingin memesan:',
+                ];
+
+                chosen.forEach(function (id) {
+                    lines.push('- ' + state[id] + 'x ' + menus[id].name + ' (@ ' + rupiah(menus[id].price) + ')');
+                });
+
+                lines.push('- Tujuan pengantaran: ' + (pointLabel || 'tulis di catatan'));
+                lines.push('- Jumlah orang: ' + peopleCount());
+                lines.push('- Waktu layanan: hari ini ' + (time.value || '-'));
+
+                if (totalEl.textContent) {
+                    lines.push('- Total estimasi: ' + totalEl.textContent);
+                }
+
+                if (rule && ! rule.fees_known) {
+                    lines.push('- Ongkir atau biaya tambahan belum pasti, mohon dikonfirmasi.');
+                }
+
+                if (note) {
+                    lines.push('- Catatan: ' + note);
+                }
+
+                lines.push('Apakah menu tersedia dan biaya ini benar? Terima kasih!');
+
+                return lines.join('\n');
+            }
+
+            function openWhatsApp() {
+                const message = encodeURIComponent(composeMessage());
+                window.open('https://wa.me/' + phone + '?text=' + message, '_blank', 'noopener');
+
+                fetch(@json(route('analitik.whatsapp')), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    },
+                    body: JSON.stringify({ warung: warungId, area: areaId }),
+                }).catch(function () {});
+            }
+
+            function copyPhone() {
+                navigator.clipboard.writeText('+' + phone)
+                    .then(function () { statusEl.textContent = 'Nomor +' + phone + ' disalin.'; })
+                    .catch(function () { statusEl.textContent = 'Peramban memblokir penyalinan. Salin manual: +' + phone; });
+            }
+
+            document.getElementById('waOpen').addEventListener('click', openWhatsApp);
+            document.getElementById('waOpenSticky').addEventListener('click', openWhatsApp);
+            document.getElementById('waCopy').addEventListener('click', copyPhone);
+            document.getElementById('orderPeople').addEventListener('input', render);
+
+            render();
+        })();
     </script>
-</body>
-</html>
+</x-public-layout>

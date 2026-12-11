@@ -1,59 +1,108 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Warunghub
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Direktori warung lokal untuk area kampus: pencarian warung, cakupan antar terverifikasi, status menu harian, dan rekomendasi makan sesuai budget yang bisa langsung ditanyakan ke warung lewat WhatsApp. Tidak ada akun pelanggan, checkout, atau pembayaran di aplikasi.
 
-## About Laravel
+Acuan produk: `Warunghub_PRD_v1.1.md`.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Stack
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Laravel 12, PHP 8.2+
+- MySQL 8
+- Blade, Tailwind CSS 3, Alpine.js, Vite
+- Tanpa framework frontend tambahan
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Instalasi
 
-## Learning Laravel
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+Isi kredensial MySQL di `.env`, lalu:
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```bash
+php artisan migrate --seed
+npm install
+npm run build
+php artisan serve
+```
 
-## Laravel Sponsors
+Seed membuat dua akun dan tiga warung contoh (satu terbit lengkap, satu terbit dengan tarif perlu konfirmasi, satu draf).
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Akun admin (internal, tidak bisa didaftarkan publik):
 
-### Premium Partners
+- Email: `admin@warunghub.id`
+- Kata sandi: `password`
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Akun pemilik warung contoh:
 
-## Contributing
+- Email: `pemilik@warunghub.id`
+- Kata sandi: `password`
+- Warung contoh `Ayam Bakar Sultan` sudah terhubung ke akun ini.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Ganti kata sandi ini sebelum dipakai di jaringan mana pun.
 
-## Code of Conduct
+## Peran pengguna
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Peran | Akses |
+| --- | --- |
+| Admin | `/admin` — semua warung, kategori, lokasi, cakupan antar, ketersediaan, analitik, audit, publikasi |
+| Pemilik warung | `/pemilik` — profil warung miliknya, menu dan kombinasi, konfirmasi ketersediaan harian, ajukan verifikasi |
 
-## Security Vulnerabilities
+Pemilik dapat mendaftar sendiri lewat `/daftar`. Registrasi selalu membuat peran pemilik; peran admin tidak bisa dipilih dari form. Setelah data warung lengkap, pemilik mengajukan verifikasi dan admin menerbitkan warung ke direktori publik. Aturan cakupan, tarif, dan verifikasi wilayah tetap dikelola admin.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Perintah harian
 
-## License
+```bash
+php artisan migrate            # migration baru
+php artisan db:seed            # data contoh (setelah migrate:fresh)
+npm run dev                    # Vite dev server
+npm run build                  # aset produksi
+php artisan test               # seluruh test
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Test memakai database `warunghub_test` (lihat `phpunit.xml`). Buat dulu database tersebut:
+
+```sql
+CREATE DATABASE warunghub_test;
+```
+
+## Alur pembeli
+
+1. Tujuan antar hanya dari GPS: Warunghub menyimpan koordinat persis perangkat, tanpa memilih titik publik mana pun dan tanpa memilih titik terdekat.
+2. Koordinat tersebut dicocokkan ke wilayah layanan (kelurahan) yang memuatnya lewat radius geofence yang ditetapkan admin. Tidak ada snap ke "GKU" atau "Kantor Kecamatan".
+3. Titik GPS diingat di sesi, jadi navigasi ke detail warung atau halaman Pilih Budget tidak perlu mengaktifkan GPS ulang. Tombol "Lupakan lokasi" mengosongkannya.
+4. Kalau GPS ditolak atau koordinat berada di luar semua radius wilayah, sistem menyatakannya dan tidak menebak area.
+5. Filter cepat "Buka sekarang" dan "Termurah" di direktori.
+6. Kartu warung menampilkan status buka, harga mulai, jumlah menu tersedia, ongkir, dan minimum pembelian.
+7. Di halaman warung, tambah menu dengan stepper, isi jumlah orang dan waktu layanan. Panel pesanan menghitung estimasi atau menandai biaya yang belum pasti.
+8. Tombol WhatsApp menyusun pesan pesanan lengkap berisi koordinat tujuan; tombol salin nomor tetap tersedia. Tidak ada transaksi di aplikasi.
+
+Halaman publik yang tersedia hanya direktori (`/`), detail warung (`/warung/{slug}`), dan Pilih Budget (`/rekomendasi`). Halaman daftar wilayah dihapus; pencocokan wilayah terjadi otomatis dari GPS.
+
+## Alur kerja admin
+
+1. Tambah draf warung: profil, wilayah, jadwal tujuh hari, kategori.
+2. Tambah menu (harga > 0) dan kombinasi makan (paket satu orang atau nasi + lauk).
+3. Tambah aturan cakupan per titik tujuan atau wilayah, lengkapi ongkir, kemasan, biaya pesanan, lalu verifikasi tarif.
+4. Uji kecocokan lewat form di halaman cakupan sebelum menerbitkan.
+5. Terbitkan warung. Sistem menolak publikasi bila syarat PRD belum lengkap.
+6. Konfirmasi status menu harian satu per satu atau massal; masa berlaku maksimal sampai tengah malam lokal.
+
+Dokumentasi perilaku inti ada di:
+
+- `app/Domain/RecommendationEngine.php` untuk aturan REC01-REC04
+- `app/Domain/Schedule.php` untuk irisan jam buka dan jam antar, termasuk lintas tengah malam
+- `app/Http/Controllers/Pemilik/` untuk area pemilik warung
+- `tests/Feature/RecommendationRulesTest.php` untuk kasus uji hitungan dan kelayakan
+
+## Backup
+
+- Database: `mysqldump -u root warunghub > backup-$(date +%F).sql`
+- Media: arsipkan folder `storage/app/public` (foto warung dan menu)
+- Usulan retensi 7 hari; uji restore sebelum rilis.
+
+## Konfigurasi waktu
+
+Zona waktu default aplikasi `Asia/Jakarta` lewat `APP_TIMEZONE`. Setiap warung menyimpan zonanya sendiri, dan perhitungan jadwal memakai zona waktu warung.

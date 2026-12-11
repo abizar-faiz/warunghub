@@ -11,13 +11,28 @@ return new class extends Migration
         Schema::create('delivery_rules', function (Blueprint $table) {
             $table->id();
             $table->foreignId('warung_id')->constrained('warungs')->cascadeOnDelete();
-            $table->decimal('max_distance_km', 5, 2)->default(2.00);
-            $table->string('delivery_type')->default('mandiri'); // mandiri, pihak_ketiga
-            $table->integer('minimum_order')->default(0);
-            $table->integer('delivery_fee')->default(0);
-            $table->integer('packaging_fee')->default(0);
-            $table->boolean('is_fee_confirmed')->default(true);
+            $table->string('target_type');
+            $table->foreignId('location_id')->nullable()->constrained('locations')->nullOnDelete();
+            $table->foreignId('destination_id')->nullable()->constrained('delivery_destinations')->nullOnDelete();
+            $table->string('delivery_type');
+            $table->boolean('is_served')->default(true);
+            $table->unsignedInteger('minimum_subtotal')->default(0);
+            $table->string('delivery_fee_type')->default('confirm');
+            $table->unsignedInteger('delivery_fee')->default(0);
+            $table->unsignedInteger('packaging_fee_per_person')->default(0);
+            $table->boolean('packaging_fee_confirmed')->default(false);
+            $table->unsignedInteger('order_fee')->default(0);
+            $table->boolean('order_fee_confirmed')->default(false);
+            $table->timestamp('verified_at')->nullable();
+            $table->foreignId('verified_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->text('note')->nullable();
             $table->timestamps();
+
+            $table->unique(
+                ['warung_id', 'delivery_type', 'target_type', 'location_id', 'destination_id'],
+                'delivery_rules_unique_target'
+            );
+            $table->index(['warung_id', 'is_served']);
         });
     }
 

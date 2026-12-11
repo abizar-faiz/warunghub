@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Warunghub Design System</title>
+    <link rel="stylesheet" href="../../public/build/assets/app-DMlHGbrY.css">
+    <script src="../../public/build/assets/app-hYVPKZhv.js" defer></script>
+</head>
+<body>
+    <div class="wrap" style="padding-block: 2.5rem;">
+        <header style="display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:1rem; padding-bottom:1.5rem; border-bottom:1px solid var(--line);">
+            <div>
+                <p class="eyebrow">Design system · produk</p>
+                <h1 class="display" style="font-size:2.5rem; margin-top:0.5rem;">Warunghub</h1>
+                <p class="lede" style="margin-top:0.5rem;">Krem netral, tinta gelap, aksen marigold. Satu aksen untuk aksi; warna status khusus untuk ketersediaan.</p>
+            </div>
+            <button type="button" class="btn btn-ghost theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Aktifkan tema gelap">
+                Tema
+            </button>
+        </header>
+
+        <section style="margin-top:2rem;">
+            <h2 class="display" style="font-size:1.5rem;">Warna</h2>
+            <p class="meta" style="margin-top:0.35rem;">Semua komponen memakai custom property yang sama. Hex adalah sumber nilai; OKLCH pada design-system.md hanya dokumentasi.</p>
+
+            <h3 class="eyebrow" style="margin-top:1.25rem;">Kanvas &amp; teks</h3>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(10rem, 1fr)); gap:0.75rem; margin-top:0.6rem;">
+                <div style="border:1px solid var(--line); border-radius:var(--radius-md); overflow:hidden;">
+                    <div style="height:3.5rem; background:var(--paper);"></div>
+                    <p class="meta" style="padding:0.5rem 0.6rem;">--paper · #f7f6f1</p>
+                </div>
+                <div style="border:1px solid var(--line); border-radius:var(--radius-md); overflow:hidden;">
+                    <div style="height:3.5rem; background:var(--surface);"></div>
+                    <p class="meta" style="padding:0.5rem 0.6rem;">--surface · #ffffff</p>
+                </div>
+                <div style="border:1px solid var(--line); border-radius:var(--radius-md); overflow:hidden;">
+                    <div style="height:3.5rem; background:var(--surface-muted);"></div>
+                    <p class="meta" style="padding:0.5rem 0.6rem;">--surface-muted · #f2f0e8</p>
+                </div>
+                <div style="border:1px solid var(--line); border-radius:var(--radius-md); overflow:hidden;">
+                    <div style="height:3.5rem; background:var(--ink);"></div>
+                    <p class="meta" style="padding:0.5rem 0.6rem;">--ink · #1b1a15</p>
+                </div>
+                <div style="border:1px solid var(--line); border-radius:var(--radius-md); overflow:hidden;">
+                    <div style="height:3.5rem; background:var(--ink-soft);"></div>
+                    <p class="meta" style="padding:0.5rem 0.6rem;">--ink-soft · #555147</p>
+                </div>
+                <div style="border:1px solid var(--line); border-radius:var(--radius-md); overflow:hidden;">
+                    <div style="height:3.5rem; background:var(--ink-faint);"></div>
+                    <p class="meta" style="padding:0.5rem 0.6rem;">--ink-faint · #6f6a60</p>
+                </div>
+            </div>
+
+            <h3 class="eyebrow" style="margin-top:1.25rem;">Aksen &amp; status</h3>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(10rem, 1fr)); gap:0.75rem; margin-top:0.6rem;">
+                <div style="border:1px solid var(--line); border-radius:var(--radius-md); overflow:hidden;">
+                    <div style="height:3.5rem; background:var(--accent); color:var(--accent-ink); display:grid; place-items:center; font-weight:700;">Aa</div>
+                    <p class="meta" style="padding:0.5rem 0.6rem;">--accent · #e0a411</p>
+                </div>
+                <div style="border:1px solid var(--line); border-radius:var(--radius-md); overflow:hidden;">
+                    <div style="height:3.5rem; background:var(--accent-strong); color:var(--accent-ink); display:grid; place-items:center; font-weight:700;">Aa</div>
+                    <p class="meta" style="padding:0.5rem 0.6rem;">--accent-strong · #c48c06</p>
+                </div>
+                <div style="border:1px solid var(--line); border-radius:var(--radius-md); overflow:hidden;">
+                    <div style="height:3.5rem; background:var(--accent-soft); color:var(--accent-text); display:grid; place-items:center; font-weight:700;">Aa</div>
+                    <p class="meta" style="padding:0.5rem 0.6rem;">--accent-soft · #faf0cf</p>
+                </div>
+                <div style="border:1px solid var(--line); border-radius:var(--radius-md); overflow:hidden;">
+                    <div style="height:3.5rem; background:var(--ok-soft); color:var(--ok); display:grid; place-items:center; font-weight:700;">Buka</div>
+                    <p class="meta" style="padding:0.5rem 0.6rem;">--ok · #1f6b3d</p>
+                </div>
+                <div style="border:1px solid var(--line); border-radius:var(--radius-md); overflow:hidden;">
+                    <div style="height:3.5rem; background:var(--warn-soft); color:var(--warn); display:grid; place-items:center; font-weight:700;">Konfirmasi</div>
+                    <p class="meta" style="padding:0.5rem 0.6rem;">--warn · #8f4f08</p>
+                </div>
+                <div style="border:1px solid var(--line); border-radius:var(--radius-md); overflow:hidden;">
+                    <div style="height:3.5rem; background:var(--bad-soft); color:var(--bad); display:grid; place-items:center; font-weight:700;">Habis</div>
+                    <p class="meta" style="padding:0.5rem 0.6rem;">--bad · #a13a2a</p>
+                </div>
+            </div>
+        </section>
+
+        <section style="margin-top:2.5rem;">
+            <h2 class="display" style="font-size:1.5rem;">Tipografi</h2>
+            <div class="panel" style="padding:1.25rem; margin-top:0.75rem;">
+                <p class="eyebrow">Display · Bricolage Grotesque</p>
+                <p class="display" style="font-size:2.25rem; margin-top:0.5rem;">Makan enak di sekitar kampus.</p>
+                <p class="lede" style="margin-top:0.75rem;">Body Instrument Sans. Harga dan meta memakai tabular figures agar kolom angka rata.</p>
+                <p class="money" style="margin-top:0.5rem;">Rp17.000 · Rp3.000 · Rp33.000</p>
+            </div>
+        </section>
+
+        <section style="margin-top:2.5rem;">
+            <h2 class="display" style="font-size:1.5rem;">Tombol &amp; tag</h2>
+            <div class="panel" style="padding:1.25rem; margin-top:0.75rem; display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center;">
+                <button type="button" class="btn btn-primary">Lihat menu</button>
+                <button type="button" class="btn btn-ghost">Pesan</button>
+                <button type="button" class="btn btn-quiet">Lupakan lokasi</button>
+                <span class="tag tag-ok">Buka sekarang</span>
+                <span class="tag tag-warn">Buka, antar sedang tutup</span>
+                <span class="tag tag-bad">Tutup sekarang</span>
+                <span class="tag tag-accent">Sesuai budget</span>
+            </div>
+            <div class="chip-row" style="margin-top:0.75rem;">
+                <span class="chip is-active" aria-pressed="true">Buka sekarang</span>
+                <span class="chip">Termurah</span>
+                <span class="chip">Semua</span>
+            </div>
+        </section>
+
+        <section style="margin-top:2.5rem;">
+            <h2 class="display" style="font-size:1.5rem;">Komponen</h2>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(18rem, 1fr)); gap:1rem; margin-top:0.75rem;">
+                <div class="panel p-4">
+                    <div class="flex flex-wrap items-center gap-1" style="display:flex; flex-wrap:wrap; gap:0.25rem;">
+                        <span class="tag tag-ok">Buka sekarang</span>
+                        <span class="tag">Ayam</span>
+                    </div>
+                    <h3 class="warung-name" style="margin-top:0.5rem;">Ayam Bakar Sultan</h3>
+                    <p class="meta" style="margin-top:0.25rem;">Jl. Sukabirus No. 12, Dayeuhkolot</p>
+                    <div class="warung-facts">
+                        <span class="warung-price">Mulai Rp14.000</span>
+                        <span class="fact"><strong>3</strong> menu tersedia</span>
+                        <span class="fact"><span class="fact-k">Antar</span><strong>Kurir warung</strong></span>
+                        <span class="fact">Ongkir Rp3.000</span>
+                    </div>
+                    <div class="card-actions">
+                        <button type="button" class="btn btn-primary">Lihat menu</button>
+                        <button type="button" class="btn btn-ghost">Pesan</button>
+                    </div>
+                </div>
+                <div class="panel p-4">
+                    <p class="eyebrow">Form</p>
+                    <label class="field-label" for="demo-budget" style="margin-top:0.5rem;">Budget total (Rp)</label>
+                    <input class="field" id="demo-budget" type="number" value="20000">
+                    <label class="field-label" for="demo-waktu" style="margin-top:0.75rem;">Waktu layanan</label>
+                    <select class="field" id="demo-waktu">
+                        <option>12:00</option>
+                        <option>12:30</option>
+                    </select>
+                    <div class="notice notice-warn" style="margin-top:0.75rem;">Ongkir belum dikonfirmasi. Total ditampilkan sebagai estimasi.</div>
+                </div>
+            </div>
+        </section>
+
+        <footer class="site-footer" style="margin-top:2.5rem;">
+            <div style="padding-block:1.25rem;">
+                <p class="wordmark">Warung<span>Hub</span></p>
+                <p class="meta" style="margin-top:0.35rem;">Token radius, shadow, dan fokus terdokumentasi di design-system.md dan dipakai langsung oleh stylesheet proyek.</p>
+            </div>
+        </footer>
+    </div>
+</body>
+</html>

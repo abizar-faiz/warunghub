@@ -11,14 +11,15 @@ return new class extends Migration
         Schema::create('menus', function (Blueprint $table) {
             $table->id();
             $table->foreignId('warung_id')->constrained('warungs')->cascadeOnDelete();
-            $table->string('menu_name');
+            $table->string('name');
             $table->text('description')->nullable();
-            $table->integer('price');
-            $table->string('menu_type')->default('paket'); // paket, nasi, lauk, minuman
-            $table->string('availability')->default('tersedia'); // tersedia, habis, belum_diperbarui
+            $table->unsignedInteger('price');
+            $table->string('menu_type');
+            $table->string('portion_size')->nullable();
+            $table->boolean('is_one_person_package')->default(false);
             $table->string('photo')->nullable();
             $table->boolean('is_active')->default(true);
-            $table->timestamp('status_updated_at')->nullable();
+            $table->unsignedInteger('sort_order')->default(0);
             $table->timestamps();
         });
     }

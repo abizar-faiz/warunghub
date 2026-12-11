@@ -11,11 +11,13 @@ return new class extends Migration
         Schema::create('operating_hours', function (Blueprint $table) {
             $table->id();
             $table->foreignId('warung_id')->constrained('warungs')->cascadeOnDelete();
-            $table->string('day'); // Senin, Selasa, Rabu, Kamis, Jumat, Sabtu, Minggu
-            $table->time('open_time');
-            $table->time('close_time');
+            $table->unsignedTinyInteger('day');
+            $table->boolean('is_24h')->default(false);
             $table->boolean('is_closed')->default(false);
+            $table->time('open_time')->nullable();
+            $table->time('close_time')->nullable();
             $table->timestamps();
+            $table->unique(['warung_id', 'day']);
         });
     }
 

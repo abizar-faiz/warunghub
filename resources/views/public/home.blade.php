@@ -1,271 +1,240 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WarungHub - Direktori Warung Delivery Area Kampus</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="bg-gray-50 text-gray-800 antialiased">
-
-    <!-- Navbar -->
-    <nav class="bg-white border-b border-gray-200 sticky top-0 z-30">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <a href="{{ route('home') }}" class="flex items-center gap-2">
-                <span class="bg-orange-600 text-white font-bold px-2.5 py-1 rounded-lg text-lg">W</span>
-                <span class="font-bold text-xl text-gray-900">Warung<span class="text-orange-600">Hub</span></span>
-            </a>
-
-            <div class="flex items-center gap-3 text-sm font-medium">
-                <a href="{{ route('rekomendasi') }}" class="bg-amber-100 text-amber-800 hover:bg-amber-200 px-3.5 py-2 rounded-lg font-semibold transition">
-                    Makan Sesuai Kantong
-                </a>
-
-                @auth
-                    <a href="{{ route('dashboard') }}" class="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition">
-                        Dashboard ({{ auth()->user()->role === 'admin' ? 'Admin' : 'Pemilik' }})
-                    </a>
-                @else
-                    <a href="{{ route('login') }}" class="text-gray-600 hover:text-orange-600 px-3 py-2">Masuk Pemilik</a>
-                    <a href="{{ route('register') }}" class="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition">
-                        Daftarkan Warung
-                    </a>
-                @endauth
-            </div>
-        </div>
-    </nav>
-
-    <!-- Hero & Pengaturan Lokasi -->
-    <section class="bg-gradient-to-br from-orange-600 to-amber-600 text-white py-10 px-4">
-        <div class="max-w-4xl mx-auto text-center">
-            <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight mb-3">
-                Cari Warung Delivery Sekitar Kampus Tanpa Potongan Komisi
-            </h1>
-            <p class="text-orange-100 text-sm sm:text-base max-w-2xl mx-auto mb-6">
-                Cek menu, harga asli warung, dan radius pengantaran ke kos atau kampusmu. Pesan langsung ke pemilik warung via WhatsApp.
-            </p>
-
-            <!-- Kotak Penentuan Lokasi -->
-            <div class="bg-white text-gray-800 rounded-2xl shadow-lg p-4 sm:p-6 text-left">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100">
-                    <div>
-                        <span class="text-xs font-semibold uppercase tracking-wider text-orange-600">Langkah 1: Tujuan Pengantaran</span>
-                        <p class="text-sm text-gray-600 mt-0.5">
-                            @if($locationLabel)
-                                Lokasi aktif: <strong class="text-gray-900">{{ $locationLabel }}</strong>
-                                <span class="text-xs text-gray-400">({{ $userLat }}, {{ $userLng }})</span>
-                            @else
-                                Belum ada titik lokasi dipilih (menampilkan semua warung aktif).
-                            @endif
-                        </p>
-                    </div>
-
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" onclick="getGpsLocation()"
-                            class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer">
-                            Gunakan Lokasi GPS Saya
-                        </button>
-                        @if($userLat !== null)
-                            <a href="{{ route('home') }}"
-                                class="inline-flex items-center bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg transition">
-                                Reset Lokasi
-                            </a>
-                        @endif
+<x-public-layout title="Warunghub, direktori warung delivery sekitar kampus">
+    <section class="wrap pt-4 sm:pt-6" aria-label="Pencarian dan filter warung">
+        <form action="{{ route('home') }}" method="GET" class="search-deck" data-gps-scope="form" data-autosubmit>
+            <div class="search-row">
+                <div>
+                    <label class="field-label" for="search">Cari warung</label>
+                    <div class="input-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"/>
+                            <path d="m20 20-3.5-3.5"/>
+                        </svg>
+                        <input class="field" type="search" id="search" name="search" value="{{ $search }}" placeholder="Contoh: ayam bakar" autocomplete="off" enterkeyhint="search">
                     </div>
                 </div>
 
-                <p id="gps-status" class="text-xs text-red-600 mt-2 hidden"></p>
+                <div>
+                    <label class="field-label" for="kategori">Kategori</label>
+                    <select class="field" id="kategori" name="kategori">
+                        <option value="">Semua kategori</option>
+                        @foreach($categories as $category)
+                            <option value="{{ $category->slug }}" @selected($categorySlug === $category->slug)>{{ $category->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
 
-                <!-- Form Filter & Lokasi Manual -->
-                <form id="filterForm" action="{{ route('home') }}" method="GET" class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <input type="hidden" name="lat" id="latInput" value="{{ request('lat') }}">
-                    <input type="hidden" name="lng" id="lngInput" value="{{ request('lng') }}">
-                    <input type="hidden" name="location_label" id="labelInput" value="{{ request('location_label') }}">
+                <div>
+                    <label class="field-label" for="delivery">Pengantaran</label>
+                    <select class="field" id="delivery" name="delivery">
+                        <option value="">Semua jenis</option>
+                        <option value="mandiri" @selected($deliveryType === 'mandiri')>Kurir warung</option>
+                        <option value="pihak_ketiga" @selected($deliveryType === 'pihak_ketiga')>Pihak ketiga</option>
+                    </select>
+                </div>
 
-                    <!-- Pilih Titik Tujuan Manual -->
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-600 mb-1">Atau Pilih Tujuan Manual</label>
-                        <select name="preset" onchange="clearGpsAndSubmit()"
-                            class="w-full rounded-lg border-gray-300 text-sm focus:border-orange-500 focus:ring-orange-500">
-                            <option value="">-- Semua Wilayah --</option>
-                            @foreach($presets as $key => $loc)
-                                <option value="{{ $key }}" {{ request('preset') === $key ? 'selected' : '' }}>
-                                    {{ $loc['label'] }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <!-- Cari Nama Warung -->
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-600 mb-1">Cari Nama Warung</label>
-                        <input type="text" name="search" value="{{ request('search') }}" placeholder="Contoh: Ayam Bakar..."
-                            class="w-full rounded-lg border-gray-300 text-sm focus:border-orange-500 focus:ring-orange-500">
-                    </div>
-
-                    <!-- Filter Kategori -->
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-600 mb-1">Kategori Makanan</label>
-                        <select name="category"
-                            class="w-full rounded-lg border-gray-300 text-sm focus:border-orange-500 focus:ring-orange-500">
-                            <option value="">Semua Kategori</option>
-                            @foreach($categories as $cat)
-                                <option value="{{ $cat->id }}" {{ request('category') == $cat->id ? 'selected' : '' }}>
-                                    {{ $cat->category_name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <!-- Filter Jenis Delivery & Tombol Cari -->
-                    <div class="flex flex-col justify-between">
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">Jenis Pengantaran</label>
-                            <div class="flex gap-2">
-                                <select name="delivery_type"
-                                    class="w-full rounded-lg border-gray-300 text-sm focus:border-orange-500 focus:ring-orange-500">
-                                    <option value="">Semua Jenis</option>
-                                    <option value="mandiri" {{ request('delivery_type') === 'mandiri' ? 'selected' : '' }}>Kurir Warung (Mandiri)</option>
-                                    <option value="pihak_ketiga" {{ request('delivery_type') === 'pihak_ketiga' ? 'selected' : '' }}>Pihak Ketiga</option>
-                                </select>
-                                <button type="submit"
-                                    class="bg-orange-600 hover:bg-orange-700 text-white font-semibold px-4 py-2 rounded-lg text-sm transition shrink-0 cursor-pointer">
-                                    Cari
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </form>
+                <div class="search-submit">
+                    <button type="submit" class="btn btn-primary" data-loading-label="Mencari...">Cari warung</button>
+                </div>
             </div>
-        </div>
+
+            <div class="loc-strip">
+                <span class="loc-pin" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/>
+                        <circle cx="12" cy="10" r="3"/>
+                    </svg>
+                </span>
+
+                <div class="loc-text">
+                    @if($hasPoint)
+                        <p class="loc-title">{{ $point }}</p>
+                        <p class="meta">
+                            @if($area)
+                                Titik GPS persis. Sistem mencocokkannya ke wilayah {{ $area->label() }}.
+                            @else
+                                Titik GPS persis. Belum ada wilayah layanan yang memuat titik ini.
+                            @endif
+                        </p>
+                    @else
+                        <p class="loc-title">Lokasi belum diketahui</p>
+                        <p class="meta">Aktifkan GPS agar sistem mencocokkan koordinatmu dengan wilayah layanan. Alamat pribadi tidak disimpan.</p>
+                    @endif
+                    <p class="meta" data-gps-status role="status"></p>
+                </div>
+
+                <div class="loc-actions">
+                    <button type="button" class="btn btn-ghost" data-gps-button>Pakai GPS saya</button>
+                    @if($hasPoint)
+                        <a href="{{ request()->fullUrlWithQuery(['lupa' => 1, 'lat' => null, 'lng' => null]) }}" class="btn btn-quiet">Lupakan lokasi</a>
+                    @endif
+                </div>
+            </div>
+
+            @if($openOnly)
+                <input type="hidden" name="buka" value="1">
+            @endif
+            @if($sort)
+                <input type="hidden" name="urut" value="{{ $sort }}">
+            @endif
+            <input type="hidden" name="lat" value="{{ request('lat') }}">
+            <input type="hidden" name="lng" value="{{ request('lng') }}">
+        </form>
     </section>
 
-    <!-- Daftar Warung -->
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div class="flex items-center justify-between mb-6">
+    <section class="wrap pt-7 pb-10">
+        <div class="list-top">
             <div>
-                <h2 class="text-xl font-bold text-gray-900">
-                    @if($locationLabel)
-                        Warung yang Melayani Pengantaran ke {{ $locationLabel }}
+                <p class="eyebrow">Direktori warung</p>
+                <h1 class="display mt-1 text-3xl sm:text-[2.5rem]" id="direktori-judul">
+                    @if($area)
+                        Mengantar ke {{ $area->label() }}
                     @else
-                        Daftar Warung Delivery Terdaftar
+                        Warung terverifikasi
                     @endif
-                </h2>
-                <p class="text-sm text-gray-500">Ditemukan {{ $warungs->count() }} warung yang sesuai kriteria.</p>
+                </h1>
+                <p class="meta mt-1">
+                    @if($area)
+                        {{ $warungs->total() }} warung cocok dengan filter ini
+                    @else
+                        {{ $warungs->total() }} warung terbit. Aktifkan GPS untuk menyaring yang mengantar ke lokasimu.
+                    @endif
+                </p>
+            </div>
+
+            <div class="chip-row" aria-label="Urutan dan filter cepat">
+                <a class="chip {{ (! $openOnly && ! $sort) ? 'is-active' : '' }}"
+                   href="{{ request()->fullUrlWithQuery(['buka' => null, 'urut' => null, 'page' => null]) }}"
+                   @if(! $openOnly && ! $sort) aria-pressed="true" @endif>Semua</a>
+                <a class="chip {{ $openOnly ? 'is-active' : '' }}"
+                   href="{{ request()->fullUrlWithQuery(['buka' => $openOnly ? null : 1, 'page' => null]) }}"
+                   @if($openOnly) aria-pressed="true" @endif>Buka sekarang</a>
+                <a class="chip {{ $sort === 'termurah' ? 'is-active' : '' }}"
+                   href="{{ request()->fullUrlWithQuery(['urut' => $sort === 'termurah' ? null : 'termurah', 'page' => null]) }}"
+                   @if($sort === 'termurah') aria-pressed="true" @endif>Termurah</a>
+                @if($search || $categorySlug || $deliveryType || $openOnly || $sort)
+                    <a class="chip" href="{{ route('home', ['lat' => request('lat'), 'lng' => request('lng')]) }}">Reset filter</a>
+                @endif
             </div>
         </div>
 
         @if($warungs->isEmpty())
-            <div class="bg-white rounded-2xl border border-gray-200 p-8 text-center">
-                <h3 class="text-lg font-bold text-gray-900 mb-1">Belum ada warung yang mencakup lokasi atau filter ini</h3>
-                <p class="text-sm text-gray-500 max-w-md mx-auto mb-4">
-                    Coba pilih titik tujuan lain yang lebih dekat dengan area kampus, ubah filter kategori, atau reset pengaturan pencarian.
+            <div class="panel p-8">
+                <h2 class="display text-xl">Belum ada warung yang cocok</h2>
+                <p class="lede mt-2">
+                    @if($openOnly)
+                        Tidak ada warung yang sedang buka dan mengantar saat ini. Matikan filter "Buka sekarang" untuk melihat semua warung, termasuk yang tutup.
+                    @elseif($hasPoint && ! $area)
+                        Koordinat GPS-mu berada di luar wilayah layanan Warunghub. Coba lagi saat berada di area pilot.
+                    @elseif($area)
+                        Wilayah ini belum punya layanan terkonfirmasi. Coba titik lain, atau lihat semua warung yang terbit.
+                    @else
+                        Filter yang dipilih belum menemukan warung. Longgarkan kategori atau jenis pengantaran.
+                    @endif
                 </p>
-                <a href="{{ route('home') }}" class="inline-block bg-orange-600 text-white text-sm font-semibold px-4 py-2 rounded-lg hover:bg-orange-700">
-                    Tampilkan Semua Warung
-                </a>
+                <div class="mt-5 flex flex-wrap gap-3">
+                    @if($openOnly || $sort)
+                        <a href="{{ request()->fullUrlWithQuery(['buka' => null, 'urut' => null]) }}" class="btn btn-primary">Tampilkan semua warung</a>
+                    @endif
+                    <a href="{{ route('home') }}" class="btn btn-ghost">Reset ke direktori awal</a>
+                    <a href="{{ route('rekomendasi') }}" class="btn btn-ghost">Cari sesuai budget</a>
+                </div>
             </div>
         @else
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <ul class="warung-list">
                 @foreach($warungs as $warung)
                     @php
-                        $rule = $warung->deliveryRules->first();
+                        $summary = $summaries[$warung->id];
+                        $link = route('warung.show', ['slug' => $warung->slug]);
                     @endphp
-                    <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
-                        <div>
-                            <!-- Foto / Placeholder -->
-                            <div class="h-40 bg-gradient-to-r from-amber-100 to-orange-100 flex items-center justify-center relative">
+                    <li>
+                        <article class="warung-row" aria-labelledby="warung-{{ $warung->id }}">
+                            <a href="{{ $link }}" class="warung-thumb" tabindex="-1" aria-hidden="true">
                                 @if($warung->photo)
-                                    <img src="{{ asset('storage/' . $warung->photo) }}" alt="{{ $warung->warung_name }}" class="w-full h-full object-cover">
+                                    <img src="{{ asset('storage/'.$warung->photo) }}" alt="" width="640" height="480" loading="lazy" decoding="async">
                                 @else
-                                    <span class="text-orange-700 font-bold text-lg px-4 text-center">{{ $warung->warung_name }}</span>
+                                    <span class="thumb-initial">{{ mb_strtoupper(mb_substr($warung->name, 0, 1)) }}</span>
                                 @endif
+                            </a>
 
-                                @if(isset($warung->distance_km))
-                                    <span class="absolute top-3 right-3 bg-emerald-600 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow">
-                                        Jarak {{ $warung->distance_km }} km
-                                    </span>
-                                @endif
-                            </div>
-
-                            <div class="p-5">
-                                <!-- Badge Kategori -->
-                                <div class="flex flex-wrap gap-1.5 mb-2">
-                                    @foreach($warung->categories as $cat)
-                                        <span class="bg-orange-50 text-orange-700 text-xs font-medium px-2 py-0.5 rounded-md">
-                                            {{ $cat->category_name }}
-                                        </span>
+                            <div class="warung-main">
+                                <div class="warung-tags flex flex-wrap items-center gap-1">
+                                    <span class="tag tag-{{ $summary['status_tone'] }}">{{ $summary['status_label'] }}</span>
+                                    @foreach($warung->categories as $category)
+                                        <span class="tag">{{ $category->name }}</span>
                                     @endforeach
                                 </div>
 
-                                <h3 class="text-lg font-bold text-gray-900 mb-1">{{ $warung->warung_name }}</h3>
-                                <p class="text-xs text-gray-500 line-clamp-2 mb-3">{{ $warung->address }}</p>
+                                <h2 class="warung-name mt-1.5" id="warung-{{ $warung->id }}">
+                                    <a href="{{ $link }}">{{ $warung->name }}</a>
+                                </h2>
+                                <p class="warung-address meta mt-1">{{ $warung->address }}</p>
+                                <p class="warung-schedule meta mt-0.5">
+                                    {{ $summary['today_label'] }}
+                                    @if($summary['last_confirmed'])
+                                        &middot; menu dikonfirmasi {{ $summary['last_confirmed']->format('H:i') }}
+                                    @endif
+                                </p>
 
-                                @if($rule)
-                                    <div class="bg-gray-50 rounded-xl p-3 text-xs text-gray-600 space-y-1">
-                                        <div class="flex justify-between">
-                                            <span>Radius Antar:</span>
-                                            <span class="font-semibold text-gray-900">Maks. {{ $rule->max_distance_km }} km ({{ ucfirst(str_replace('_', ' ', $rule->delivery_type)) }})</span>
-                                        </div>
-                                        <div class="flex justify-between">
-                                            <span>Ongkir / Min. Beli:</span>
-                                            <span class="font-semibold text-gray-900">
-                                                Rp{{ number_format($rule->delivery_fee, 0, ',', '.') }} / Min. Rp{{ number_format($rule->minimum_order, 0, ',', '.') }}
-                                            </span>
-                                        </div>
-                                    </div>
+                                <div class="warung-facts">
+                                    @if($summary['price_from'])
+                                        <span class="warung-price">Mulai Rp{{ number_format($summary['price_from'], 0, ',', '.') }}</span>
+                                    @else
+                                        <span class="fact">Menu belum dikonfirmasi</span>
+                                    @endif
+
+                                    <span class="fact">
+                                        @if($summary['available_count'] > 0)
+                                            <strong>{{ $summary['available_count'] }}</strong> menu tersedia
+                                        @else
+                                            <strong>{{ $summary['sold_out_count'] }}</strong> sedang habis
+                                        @endif
+                                    </span>
+
+                                    <span class="fact fact-delivery">
+                                        <span class="fact-k">Antar</span>
+                                        <strong>{{ $summary['delivery_label'] ?? 'Belum ada layanan' }}</strong>
+                                    </span>
+
+                                    <span class="fact fact-fee">{{ $summary['fee_label'] ?? 'Ongkir belum dikonfirmasi' }}</span>
+                                </div>
+                            </div>
+
+                            <div class="warung-side">
+                                <a href="{{ $link }}" class="btn btn-primary">Lihat menu</a>
+                                @if($summary['is_open'])
+                                    <a href="{{ $link.'#pesan' }}" class="btn btn-ghost">Pesan</a>
+                                @elseif($summary['next_open'])
+                                    <span class="btn btn-ghost" aria-disabled="true">{{ $summary['next_open'] }}</span>
                                 @endif
                             </div>
-                        </div>
 
-                        <div class="px-5 pb-5">
-                            <a href="{{ route('warung.show', ['warung' => $warung->id, 'lat' => $userLat, 'lng' => $userLng, 'location_label' => $locationLabel]) }}"
-                               class="block w-full text-center bg-orange-600 hover:bg-orange-700 text-white font-semibold py-2.5 rounded-xl text-sm transition">
-                                Lihat Detail & Menu ({{ $warung->menus->count() }})
-                            </a>
-                        </div>
-                    </div>
+                            <span class="warung-chevron" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="m9 6 6 6-6 6"/>
+                                </svg>
+                            </span>
+                        </article>
+                    </li>
                 @endforeach
-            </div>
+            </ul>
+
+            @if($warungs->hasPages())
+                <nav aria-label="Navigasi halaman" class="mt-6 flex items-center justify-between gap-3">
+                    @if($warungs->onFirstPage())
+                        <span class="btn btn-ghost" aria-disabled="true">Halaman sebelumnya</span>
+                    @else
+                        <a href="{{ $warungs->previousPageUrl() }}" class="btn btn-ghost" rel="prev">Halaman sebelumnya</a>
+                    @endif
+
+                    <p class="meta">Halaman {{ $warungs->currentPage() }} dari {{ $warungs->lastPage() }}</p>
+
+                    @if($warungs->hasMorePages())
+                        <a href="{{ $warungs->nextPageUrl() }}" class="btn btn-ghost" rel="next">Halaman berikutnya</a>
+                    @else
+                        <span class="btn btn-ghost" aria-disabled="true">Halaman berikutnya</span>
+                    @endif
+                </nav>
+            @endif
         @endif
-    </main>
-
-    <script>
-        function getGpsLocation() {
-            const statusEl = document.getElementById('gps-status');
-            statusEl.classList.remove('hidden');
-            statusEl.classList.remove('text-red-600');
-            statusEl.classList.add('text-emerald-600');
-            statusEl.textContent = 'Meminta izin akses lokasi GPS perangkat...';
-
-            if (!navigator.geolocation) {
-                statusEl.classList.replace('text-emerald-600', 'text-red-600');
-                statusEl.textContent = 'Browser Anda tidak mendukung GPS. Silakan pilih titik tujuan manual.';
-                return;
-            }
-
-            navigator.geolocation.getCurrentPosition(
-                function (position) {
-                    document.getElementById('latInput').value = position.coords.latitude.toFixed(8);
-                    document.getElementById('lngInput').value = position.coords.longitude.toFixed(8);
-                    document.getElementById('labelInput').value = 'Lokasi GPS Perangkat Anda';
-                    const presetSelect = document.querySelector('select[name="preset"]');
-                    if (presetSelect) presetSelect.value = '';
-                    document.getElementById('filterForm').submit();
-                },
-                function () {
-                    statusEl.classList.replace('text-emerald-600', 'text-red-600');
-                    statusEl.textContent = 'Izin lokasi ditolak atau GPS tidak aktif. Silakan pilih titik tujuan manual di bawah.';
-                }
-            );
-        }
-
-        function clearGpsAndSubmit() {
-            document.getElementById('latInput').value = '';
-            document.getElementById('lngInput').value = '';
-            document.getElementById('labelInput').value = '';
-            document.getElementById('filterForm').submit();
-        }
-    </script>
-</body>
-</html>
+    </section>
+</x-public-layout>

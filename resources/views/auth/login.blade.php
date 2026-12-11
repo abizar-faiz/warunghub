@@ -1,47 +1,43 @@
-<x-guest-layout>
-    <!-- Session Status -->
-    <x-auth-session-status class="mb-4" :status="session('status')" />
-
-    <form method="POST" action="{{ route('login') }}">
-        @csrf
-
-        <!-- Email Address -->
+<x-public-layout title="Login Pemilik Warung - Warunghub">
+    <section class="wrap grid gap-10 py-12 lg:grid-cols-[1fr_24rem] lg:items-start">
         <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+            <p class="eyebrow">Akses internal</p>
+            <h1 class="display mt-3 text-4xl">Login pemilik warung.</h1>
+            <p class="lede mt-4">
+                Akun pemilik warung dan admin disediakan internal untuk mengelola profil warung, menu, cakupan antar, dan konfirmasi ketersediaan harian. Pendaftaran publik tidak tersedia pada versi ini.
+            </p>
+            <a href="{{ route('home') }}" class="btn btn-ghost mt-6">Kembali ke direktori</a>
         </div>
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
+        <form method="POST" action="{{ route('login') }}" class="panel grid gap-4 p-5">
+            @csrf
 
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="current-password" />
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
-
-        <!-- Remember Me -->
-        <div class="block mt-4">
-            <label for="remember_me" class="inline-flex items-center">
-                <input id="remember_me" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" name="remember">
-                <span class="ms-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
-            </label>
-        </div>
-
-        <div class="flex items-center justify-end mt-4">
-            @if (Route::has('password.request'))
-                <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('password.request') }}">
-                    {{ __('Forgot your password?') }}
-                </a>
+            @if(session('status'))
+                <p class="notice notice-ok" role="status">{{ session('status') }}</p>
             @endif
 
-            <x-primary-button class="ms-3">
-                {{ __('Log in') }}
-            </x-primary-button>
-        </div>
-    </form>
-</x-guest-layout>
+            <div>
+                <label class="field-label" for="email">Email</label>
+                <input class="field" id="email" name="email" type="email" value="{{ old('email') }}" required autofocus autocomplete="username">
+                @error('email')
+                    <p class="field-error">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
+                <label class="field-label" for="password">Kata sandi</label>
+                <input class="field" id="password" name="password" type="password" required autocomplete="current-password">
+                @error('password')
+                    <p class="field-error">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <label class="flex items-center gap-2 text-sm">
+                <input type="checkbox" id="remember_me" name="remember">
+                Ingat sesi ini
+            </label>
+
+            <button type="submit" class="btn btn-primary" data-loading-label="Masuk...">Masuk</button>
+        </form>
+    </section>
+</x-public-layout>

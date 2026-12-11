@@ -9,8 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            // Default 'owner' karena pendaftar umum berperan sebagai pemilik warung
-            $table->string('role')->default('owner')->after('password');
+            $table->string('role')->default('admin')->after('password');
         });
     }
 
