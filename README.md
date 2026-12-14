@@ -43,6 +43,32 @@ Akun pemilik warung contoh:
 
 Ganti kata sandi ini sebelum dipakai di jaringan mana pun.
 
+## Deployment produksi
+
+Checklist minimum sebelum rilis:
+
+1. Isi `.env` produksi: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://domain-anda`, `LOG_LEVEL=warning`, `SESSION_SECURE_COOKIE=true`, dan kredensial MySQL khusus aplikasi (bukan `root`).
+2. Install dan build di server:
+
+```bash
+composer install --no-dev --optimize-autoloader
+npm ci
+npm run build
+php artisan migrate --force
+php artisan storage:link
+php artisan optimize
+```
+
+3. **Jangan jalankan `db:seed` di production.** Seeder berisi data demo dan akun dengan kata sandi default. Seeder otomatis dilewati saat `APP_ENV=production`. Buat akun admin pertama dengan:
+
+```bash
+php artisan warunghub:create-admin
+```
+
+4. Arahkan document root web server ke folder `public/`, aktifkan HTTPS, dan pastikan folder `storage/` serta `bootstrap/cache/` dapat ditulis oleh proses PHP.
+5. Jalankan `php artisan about` dan cek `/up` setelah deploy, lalu uji login admin, direktori, dan form Pilih Budget.
+6. Backup database dan `storage/app/public` secara berkala (lihat bagian Backup).
+
 ## Peran pengguna
 
 | Peran | Akses |

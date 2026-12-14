@@ -12,6 +12,8 @@ use App\Models\Menu;
 use App\Models\Warung;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 
 class PublicDirectoryController extends Controller
 {
@@ -45,33 +47,61 @@ class PublicDirectoryController extends Controller
                 ->where('is_served', true));
         }
 
-        $warungs = $query->orderBy('name')->orderBy('id')->paginate(12)->withQueryString();
-
         if ($area) {
-            $allowed = Coverage::warungsServing($area)->pluck('id')->all();
-            $warungs->setCollection(
-                $warungs->getCollection()->filter(fn (Warung $warung) => in_array($warung->id, $allowed, true))->values()
-            );
+            $ancestryIds = collect($area->ancestry())->pluck('id')->all();
+
+            $query->whereHas('deliveryRules', fn ($q) => $q
+                ->where('target_type', 'location')
+                ->whereIn('location_id', $ancestryIds));
         }
 
-        $summaries = $warungs->getCollection()->mapWithKeys(fn (Warung $warung) => [
-            $warung->id => WarungSummary::for($warung, $area, $now),
-        ]);
+        $needsManualPagination = $area !== null || $openOnly || $sort === 'termurah' || $deliveryType !== null;
 
-        if ($openOnly) {
-            $warungs->setCollection(
-                $warungs->getCollection()
+        if (! $needsManualPagination) {
+            $warungs = $query->orderBy('name')->orderBy('id')->paginate(12)->withQueryString();
+
+            $summaries = $warungs->getCollection()->mapWithKeys(fn (Warung $warung) => [
+                $warung->id => WarungSummary::for($warung, $area, $now),
+            ]);
+        } else {
+            $all = $query->orderBy('name')->orderBy('id')->get();
+
+            if ($area) {
+                $all = $all
+                    ->filter(fn (Warung $warung) => (bool) Coverage::ruleFor($warung, $area)?->is_served)
+                    ->values();
+            }
+
+            $summaries = $all->mapWithKeys(fn (Warung $warung) => [
+                $warung->id => WarungSummary::for($warung, $area, $now),
+            ]);
+
+            if ($deliveryType) {
+                $all = $all
+                    ->filter(fn (Warung $warung) => $summaries[$warung->id]['rule']?->delivery_type === $deliveryType)
+                    ->values();
+            }
+
+            if ($openOnly) {
+                $all = $all
                     ->filter(fn (Warung $warung) => $summaries[$warung->id]['is_open'])
-                    ->values()
-            );
-        }
+                    ->values();
+            }
 
-        if ($sort === 'termurah') {
-            $warungs->setCollection(
-                $warungs->getCollection()
+            if ($sort === 'termurah') {
+                $all = $all
                     ->sortBy(fn (Warung $warung) => $summaries[$warung->id]['price_from'] ?? PHP_INT_MAX)
-                    ->values()
-            );
+                    ->values();
+            }
+
+            $lastPage = max(1, (int) ceil($all->count() / 12));
+            $page = min(max(1, Paginator::resolveCurrentPage()), $lastPage);
+            $items = $all->forPage($page, 12)->values();
+
+            $warungs = new LengthAwarePaginator($items, $all->count(), 12, $page, [
+                'path' => Paginator::resolveCurrentPath(),
+            ]);
+            $warungs->withQueryString();
         }
 
         $categories = Category::orderBy('name')->get();

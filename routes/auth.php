@@ -10,7 +10,7 @@ Route::middleware('guest')->group(function () {
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
 
     Route::get('daftar', [RegisteredUserController::class, 'create'])->name('register');
-    Route::post('daftar', [RegisteredUserController::class, 'store']);
+    Route::post('daftar', [RegisteredUserController::class, 'store'])->middleware('throttle:10,1');
 });
 
 Route::middleware('auth')->group(function () {

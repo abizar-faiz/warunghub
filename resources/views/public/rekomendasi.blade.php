@@ -11,7 +11,7 @@
                 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div>
                         <label class="field-label" for="budget">Budget total (Rp)</label>
-                        <input class="field" type="number" id="budget" name="budget" min="1" step="500" inputmode="numeric"
+                        <input class="field" type="number" id="budget" name="budget" min="500" step="500" inputmode="numeric"
                             value="{{ $input['budget'] }}" placeholder="20000"
                             @if(isset($errors['budget'])) aria-invalid="true" aria-describedby="budget-error" @endif>
                         @isset($errors['budget'])

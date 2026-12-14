@@ -11,16 +11,17 @@ use App\Http\Controllers\Admin\WarungController;
 use App\Http\Controllers\Pemilik\AvailabilityController as PemilikAvailabilityController;
 use App\Http\Controllers\Pemilik\DashboardController as PemilikDashboardController;
 use App\Http\Controllers\Pemilik\MenuController as PemilikMenuController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicAnalyticsController;
 use App\Http\Controllers\PublicDirectoryController;
 use App\Http\Controllers\RecommendationController;
-use App\Http\Controllers\PublicAnalyticsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicDirectoryController::class, 'index'])->name('home');
 Route::get('/warung/{slug}', [PublicDirectoryController::class, 'show'])->name('warung.show');
 Route::get('/rekomendasi', [RecommendationController::class, 'index'])->name('rekomendasi');
-Route::post('/rekomendasi/cek', [RecommendationController::class, 'revalidate'])->name('rekomendasi.cek');
-Route::post('/analitik/klik-whatsapp', [PublicAnalyticsController::class, 'whatsappClicked'])->name('analitik.whatsapp');
+Route::post('/rekomendasi/cek', [RecommendationController::class, 'revalidate'])->name('rekomendasi.cek')->middleware('throttle:60,1');
+Route::post('/analitik/klik-whatsapp', [PublicAnalyticsController::class, 'whatsappClicked'])->name('analitik.whatsapp')->middleware('throttle:60,1');
 
 Route::middleware(['auth', 'pemilik'])->prefix('pemilik')->name('pemilik.')->group(function () {
     Route::get('/dashboard', [PemilikDashboardController::class, 'index'])->name('dashboard');
@@ -93,7 +94,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/analitik', [AnalyticsController::class, 'index'])->name('analytics.index');
 });
 
-Route::get('/profile', [App\Http\Controllers\ProfileController::class, 'edit'])->middleware('auth')->name('profile.edit');
-Route::patch('/profile', [App\Http\Controllers\ProfileController::class, 'update'])->middleware('auth')->name('profile.update');
+Route::get('/profile', [ProfileController::class, 'edit'])->middleware('auth')->name('profile.edit');
+Route::patch('/profile', [ProfileController::class, 'update'])->middleware('auth')->name('profile.update');
 
 require __DIR__.'/auth.php';

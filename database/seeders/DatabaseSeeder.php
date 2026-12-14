@@ -21,6 +21,12 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->environment('production')) {
+            $this->command?->warn('DatabaseSeeder berisi data demo dan tidak dijalankan di production. Buat admin dengan: php artisan warunghub:create-admin');
+
+            return;
+        }
+
         $now = Carbon::now('Asia/Jakarta');
 
         User::create([

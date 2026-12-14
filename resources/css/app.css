@@ -144,6 +144,17 @@
         }
     }
 
+    .site-body {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        min-height: 100dvh;
+    }
+
+    .site-body main {
+        flex: 1 0 auto;
+    }
+
     .site-header {
         border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
         background-color: color-mix(in srgb, var(--paper) 86%, transparent);
@@ -170,6 +181,17 @@
 
     .wordmark span {
         color: var(--accent-text);
+    }
+
+    .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+    }
+
+    .brand-mark {
+        height: 2.75rem;
+        width: auto;
     }
 
     .nav-link {
@@ -547,6 +569,16 @@
         background-color: color-mix(in srgb, var(--paper-deep) 55%, transparent);
         color: var(--ink-faint);
         font-size: 0.8125rem;
+    }
+
+    .footer-credits {
+        display: grid;
+        gap: 0.15rem;
+        color: var(--ink-soft);
+    }
+
+    .footer-credits li {
+        font-weight: 600;
     }
 
     .skip-link {

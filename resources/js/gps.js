@@ -115,6 +115,16 @@ document.querySelectorAll('[data-gps-scope="navigate"]').forEach(function (scope
 
     button.addEventListener('click', function () {
         withGps(scope, function (parameters) {
+            const form = scope.closest('form');
+
+            if (form) {
+                form.querySelectorAll('input[name], select[name]').forEach(function (field) {
+                    if (field.value !== '' && ! (field.name in parameters)) {
+                        parameters[field.name] = field.value;
+                    }
+                });
+            }
+
             navigateWithGps(scope.dataset.gpsUrl || window.location.href, parameters);
         });
     });

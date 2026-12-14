@@ -9,15 +9,18 @@
     <meta name="description" content="Warunghub, direktori warung lokal di sekitar kampus. Cek cakupan antar, menu hari ini, dan susun pesanan lewat WhatsApp langsung ke warung.">
     <meta name="theme-color" content="#f7f6f1">
     <title>{{ $title }}</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body>
+<body class="site-body">
     <a href="#konten" class="skip-link">Lewati ke konten</a>
 
     <header class="site-header">
         <div class="wrap flex flex-wrap items-center justify-between gap-3 py-3 min-h-16">
-            <a href="{{ route('home') }}" class="wordmark" aria-label="Warunghub, kembali ke beranda">
-                Warung<span>hub</span>
+            <a href="{{ route('home') }}" class="brand" aria-label="Warunghub, kembali ke beranda">
+                <img class="brand-mark" src="{{ asset('images/warunghub-logo.png') }}" alt="" width="39" height="44" decoding="async">
+                <span class="wordmark">Warung<span>hub</span></span>
             </a>
 
             <nav aria-label="Navigasi utama" class="flex flex-wrap items-center gap-2">
@@ -50,12 +53,26 @@
     </main>
 
     <footer class="site-footer">
-        <div class="wrap flex flex-col gap-4 py-9 sm:flex-row sm:items-end sm:justify-between">
+        <div class="wrap grid gap-6 py-9 sm:grid-cols-[1.4fr_1fr_1fr] sm:items-start">
             <div class="max-w-md">
-                <p class="wordmark mb-1">Warung<span>hub</span></p>
-                <p>Direktori warung lokal untuk area kampus. Data menu dikonfirmasi admin dan pemilik warung.</p>
+                <a href="{{ route('home') }}" class="brand" aria-label="Warunghub, kembali ke beranda">
+                    <img class="brand-mark" src="{{ asset('images/warunghub-logo.png') }}" alt="" width="39" height="44" decoding="async">
+                    <span class="wordmark">Warung<span>hub</span></span>
+                </a>
+                <p class="mt-2">Direktori warung lokal untuk area kampus. Data menu dikonfirmasi admin dan pemilik warung.</p>
             </div>
-            <p>Pemesanan dan pembayaran berlangsung langsung lewat WhatsApp warung.</p>
+            <div>
+                <p class="eyebrow">Kredit</p>
+                <ul class="footer-credits mt-2">
+                    <li>Bintang Akbar Ramadhan</li>
+                    <li>Abizar Fadhila Prasinda Faiz</li>
+                    <li>Wikky Fawwaz Al Maki</li>
+                </ul>
+            </div>
+            <div>
+                <p class="eyebrow">Pemesanan</p>
+                <p class="mt-2">Pemesanan dan pembayaran berlangsung langsung lewat WhatsApp warung.</p>
+            </div>
         </div>
     </footer>
 </body>

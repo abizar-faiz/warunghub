@@ -7,6 +7,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title }}</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
@@ -15,7 +17,10 @@
     <header class="site-header">
         <div class="wrap flex flex-wrap items-center justify-between gap-3 py-3">
             <div class="flex items-center gap-3">
-                <a href="{{ route('pemilik.dashboard') }}" class="wordmark">Warung<span>hub</span> Pemilik</a>
+                <a href="{{ route('pemilik.dashboard') }}" class="brand">
+                    <img class="brand-mark" src="{{ asset('images/warunghub-logo.png') }}" alt="" width="39" height="44" decoding="async">
+                    <span class="wordmark">Warung<span>hub</span> Pemilik</span>
+                </a>
                 <a href="{{ route('home') }}" class="meta">Lihat publik</a>
             </div>
 
