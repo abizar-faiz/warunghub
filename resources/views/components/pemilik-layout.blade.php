@@ -18,8 +18,8 @@
         <div class="wrap flex flex-wrap items-center justify-between gap-3 py-3">
             <div class="flex items-center gap-3">
                 <a href="{{ route('pemilik.dashboard') }}" class="brand">
-                    <img class="brand-mark" src="{{ asset('images/warunghub-logo.png') }}" alt="" width="39" height="44" decoding="async">
-                    <span class="wordmark">Warung<span>hub</span> Pemilik</span>
+                    <x-brand />
+                    <span class="meta">Pemilik</span>
                 </a>
                 <a href="{{ route('home') }}" class="meta">Lihat publik</a>
             </div>

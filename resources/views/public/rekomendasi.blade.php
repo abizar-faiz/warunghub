@@ -2,9 +2,9 @@
     <section class="rule">
         <div class="wrap py-10">
             <p class="eyebrow">Rekomendasi budget</p>
-            <h1 class="display mt-3 text-4xl">Pilih budget.</h1>
+            <h1 class="display mt-3 text-4xl">Pilih budget</h1>
             <p class="lede mt-3">
-                Isi budget total, jumlah orang, dan waktu layanan hari ini. Titik antar diambil dari GPS Anda, lalu dicocokkan ke wilayah layanan yang memuat koordinat itu.
+                Masukkan budget untuk semua orang. GPS membantu kami mencari warung yang bisa mengantar ke tempatmu.
             </p>
 
             <form method="GET" action="{{ route('rekomendasi') }}#hasil" id="form-rekomendasi" class="panel mt-6 p-4" aria-label="Form rekomendasi budget">
@@ -18,7 +18,7 @@
                             <p class="field-error" id="budget-error">{{ $errors['budget'] }}</p>
                         @endisset
                         <div class="chip-row mt-2" aria-label="Pilihan budget cepat">
-                            @foreach([20000, 30000, 50000] as $preset)
+                            @foreach([10000, 15000, 20000, 30000, 50000] as $preset)
                                 <button type="button" class="chip {{ (string) $input['budget'] === (string) $preset ? 'is-active' : '' }}"
                                     data-budget="{{ $preset }}"
                                     @if((string) $input['budget'] === (string) $preset) aria-pressed="true" @endif>
@@ -29,14 +29,15 @@
                     </div>
 
                     <div>
-                        <label class="field-label" for="people">Jumlah orang (1-10)</label>
+                        <label class="field-label" for="people">Jumlah orang</label>
                         <select class="field" id="people" name="people"
                             @if(isset($errors['people'])) aria-invalid="true" aria-describedby="people-error" @endif>
                             <option value="">Pilih jumlah</option>
                             @for($i = 1; $i <= 10; $i++)
-                                <option value="{{ $i }}" @selected((string) $input['people'] === (string) $i)>{{ $i }} orang</option>
+                                <option value="{{ $i }}" @selected((string) ($input['people'] ?? 1) === (string) $i)>{{ $i }} orang</option>
                             @endfor
                         </select>
+                        <p id="per-person" class="meta mt-2" role="status"></p>
                         @isset($errors['people'])
                             <p class="field-error" id="people-error">{{ $errors['people'] }}</p>
                         @endisset
@@ -46,16 +47,16 @@
                         <span class="field-label">Lokasi pengantaran</span>
                         <div class="panel p-3" style="background-color: var(--surface-muted); border-color: var(--line);">
                             @if($point)
-                                <p class="font-semibold">{{ $point }}</p>
+                                <p class="font-semibold">{{ $area?->label() ?? $point }}</p>
                                 <p class="meta mt-1">
                                     @if($area)
-                                        Titik GPS persis, dicocokkan ke wilayah {{ $area->label() }}.
+                                        Lokasi GPS terdeteksi.
                                     @else
                                         Titik GPS persis, tetapi belum ada wilayah layanan yang memuatnya.
                                     @endif
                                 </p>
                             @else
-                                <p class="font-semibold" style="color: var(--bad)">Lokasi belum diketahui</p>
+                                <p class="font-semibold">Lokasi belum diketahui</p>
                                 <p class="meta mt-1">Aktifkan GPS agar sistem mencocokkan koordinatmu ke wilayah layanan.</p>
                             @endif
                             <button type="button" class="btn btn-ghost mt-2" data-gps-button>
@@ -109,7 +110,7 @@
                 </h2>
                 <div class="flex flex-wrap items-center gap-3">
                     <p class="meta">Budget Rp{{ number_format((int) $input['budget'], 0, ',', '.') }} untuk {{ $input['people'] }} orang, waktu {{ $input['waktu'] }}</p>
-                    <a href="#form-rekomendasi" class="chip">Ubah input</a>
+                    <a href="#form-rekomendasi" class="chip">Ubah pencarian</a>
                 </div>
             </div>
 
@@ -142,7 +143,7 @@
 
                     <div class="mt-5 flex flex-wrap gap-3">
                         <a href="{{ route('home') }}" class="btn btn-primary">Lihat direktori dan kontak warung</a>
-                        <a href="{{ route('rekomendasi') }}" class="btn btn-ghost">Ubah input</a>
+                        <a href="{{ route('rekomendasi') }}" class="btn btn-ghost">Ubah pencarian</a>
                     </div>
                 </div>
             @endif
@@ -241,22 +242,35 @@
             <div class="panel p-6" role="alert">
                 <h2 class="display text-xl">Input belum lengkap</h2>
                 <p class="lede mt-2">Periksa kolom yang ditandai, lalu hitung ulang rekomendasi.</p>
+                <a class="btn btn-ghost mt-3" href="#form-rekomendasi">Perbaiki isian</a>
             </div>
         </section>
     @endif
 
     <script>
         (function () {
-            document.querySelectorAll('[data-budget]').forEach(function (chip) {
-                chip.addEventListener('click', function () {
-                    document.getElementById('budget').value = chip.dataset.budget;
-                    document.querySelectorAll('[data-budget]').forEach(function (other) {
-                        const active = other === chip;
-                        other.classList.toggle('is-active', active);
-                        other.setAttribute('aria-pressed', active ? 'true' : 'false');
-                    });
+            const budgetField = document.getElementById('budget');
+            const peopleField = document.getElementById('people');
+            const presets = document.querySelectorAll('[data-budget]');
+            function updateBudget() {
+                const amount = Number(budgetField.value);
+                const count = Number(peopleField.value);
+                document.getElementById('per-person').textContent = count > 1 && amount > 0
+                    ? 'Maks. Rp' + Math.floor(amount / count).toLocaleString('id-ID') + ' per orang termasuk biaya antar'
+                    : '';
+                presets.forEach(chip => {
+                    const active = chip.dataset.budget === budgetField.value;
+                    chip.classList.toggle('is-active', active);
+                    chip.setAttribute('aria-pressed', String(active));
                 });
-            });
+            }
+            presets.forEach(chip => chip.addEventListener('click', () => {
+                budgetField.value = chip.dataset.budget;
+                updateBudget();
+            }));
+            budgetField.addEventListener('input', updateBudget);
+            peopleField.addEventListener('change', updateBudget);
+            updateBudget();
 
             const payload = @json($payload);
             const input = @json($input);

@@ -29,7 +29,7 @@ class RecommendationController extends Controller
             'jenis' => $request->input('jenis'),
         ];
 
-        $hasSearched = $request->filled('budget') || $request->filled('people');
+        $hasSearched = ! $request->boolean('draft') && ($request->filled('budget') || $request->filled('people'));
 
         $engine = RecommendationEngine::forRequest(
             $input['budget'],

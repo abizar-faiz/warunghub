@@ -125,6 +125,14 @@ document.querySelectorAll('[data-gps-scope="navigate"]').forEach(function (scope
                 });
             }
 
+            if (form?.id === 'form-rekomendasi') {
+                parameters.draft = '1';
+            }
+            const directory = document.getElementById('directory-search');
+            if (directory) {
+                navigateWithGps(directory.action, {...Object.fromEntries(new FormData(directory)), ...parameters});
+                return;
+            }
             navigateWithGps(scope.dataset.gpsUrl || window.location.href, parameters);
         });
     });

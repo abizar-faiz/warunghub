@@ -98,4 +98,19 @@ class DirectoryFilterTest extends TestCase
             ->assertSee('Mengantar ke '.$area->label())
             ->assertDontSee('Halaman berikutnya');
     }
+
+    public function test_directory_matches_active_menus_only_and_keeps_filters_on_return(): void
+    {
+        $warung = Warung::where('status', Warung::STATUS_PUBLISHED)
+            ->where('delivery_active', true)->has('menus')->firstOrFail();
+        $menu = $warung->menus()->firstOrFail();
+        $menu->update(['name' => 'SupUnik', 'is_active' => true]);
+        $params = ['search' => 'SupUnik', 'urut' => 'termurah'];
+        $link = route('warung.show', ['slug' => $warung->slug] + $params);
+
+        $this->get(route('home', $params))->assertOk()->assertSee($link.'#menu-'.$menu->id);
+        $this->get($link)->assertOk()->assertSee(route('home', $params));
+        $menu->update(['is_active' => false]);
+        $this->get(route('home', $params))->assertOk()->assertSee('Belum ada warung yang cocok');
+    }
 }

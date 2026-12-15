@@ -34,7 +34,12 @@ class PublicDirectoryController extends Controller
             ->where('delivery_active', true);
 
         if ($search !== '') {
-            $query->where('name', 'like', '%'.$search.'%');
+            $query->where(function ($matches) use ($search) {
+                $matches->where('name', 'like', '%'.$search.'%')
+                    ->orWhereHas('menus', fn ($menus) => $menus
+                        ->where('is_active', true)
+                        ->where('name', 'like', '%'.$search.'%'));
+            });
         }
 
         if ($categorySlug) {

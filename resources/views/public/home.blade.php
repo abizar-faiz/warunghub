@@ -1,122 +1,88 @@
-<x-public-layout title="Warunghub, direktori warung delivery sekitar kampus">
-    <section class="wrap pt-4 sm:pt-6" aria-label="Pencarian dan filter warung">
-        <form action="{{ route('home') }}" method="GET" class="search-deck" data-gps-scope="form" data-autosubmit>
-            <div class="search-row">
-                <div>
-                    <label class="field-label" for="search">Cari warung</label>
-                    <div class="input-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <circle cx="11" cy="11" r="7"/>
-                            <path d="m20 20-3.5-3.5"/>
-                        </svg>
-                        <input class="field" type="search" id="search" name="search" value="{{ $search }}" placeholder="Contoh: ayam bakar" autocomplete="off" enterkeyhint="search">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="field-label" for="kategori">Kategori</label>
-                    <select class="field" id="kategori" name="kategori">
-                        <option value="">Semua kategori</option>
-                        @foreach($categories as $category)
-                            <option value="{{ $category->slug }}" @selected($categorySlug === $category->slug)>{{ $category->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label class="field-label" for="delivery">Pengantaran</label>
-                    <select class="field" id="delivery" name="delivery">
-                        <option value="">Semua jenis</option>
-                        <option value="mandiri" @selected($deliveryType === 'mandiri')>Kurir warung</option>
-                        <option value="pihak_ketiga" @selected($deliveryType === 'pihak_ketiga')>Pihak ketiga</option>
-                    </select>
-                </div>
-
-                <div class="search-submit">
-                    <button type="submit" class="btn btn-primary" data-loading-label="Mencari...">Cari warung</button>
-                </div>
-            </div>
-
-            <div class="loc-strip">
-                <span class="loc-pin" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/>
-                        <circle cx="12" cy="10" r="3"/>
-                    </svg>
-                </span>
-
-                <div class="loc-text">
-                    @if($hasPoint)
-                        <p class="loc-title">{{ $point }}</p>
-                        <p class="meta">
-                            @if($area)
-                                Titik GPS persis. Sistem mencocokkannya ke wilayah {{ $area->label() }}.
-                            @else
-                                Titik GPS persis. Belum ada wilayah layanan yang memuat titik ini.
-                            @endif
-                        </p>
-                    @else
-                        <p class="loc-title">Lokasi belum diketahui</p>
-                        <p class="meta">Aktifkan GPS agar sistem mencocokkan koordinatmu dengan wilayah layanan. Alamat pribadi tidak disimpan.</p>
-                    @endif
-                    <p class="meta" data-gps-status role="status"></p>
-                </div>
-
-                <div class="loc-actions">
-                    <button type="button" class="btn btn-ghost" data-gps-button>Pakai GPS saya</button>
-                    @if($hasPoint)
-                        <a href="{{ request()->fullUrlWithQuery(['lupa' => 1, 'lat' => null, 'lng' => null]) }}" class="btn btn-quiet">Lupakan lokasi</a>
-                    @endif
-                </div>
-            </div>
-
-            @if($openOnly)
-                <input type="hidden" name="buka" value="1">
-            @endif
-            @if($sort)
-                <input type="hidden" name="urut" value="{{ $sort }}">
-            @endif
-            <input type="hidden" name="lat" value="{{ request('lat') }}">
-            <input type="hidden" name="lng" value="{{ request('lng') }}">
-        </form>
-    </section>
-
-    <section class="wrap pt-7 pb-10">
-        <div class="list-top">
-            <div>
-                <p class="eyebrow">Direktori warung</p>
-                <h1 class="display mt-1 text-3xl sm:text-[2.5rem]" id="direktori-judul">
-                    @if($area)
-                        Mengantar ke {{ $area->label() }}
-                    @else
-                        Warung terverifikasi
-                    @endif
-                </h1>
-                <p class="meta mt-1">
-                    @if($area)
-                        {{ $warungs->total() }} warung cocok dengan filter ini
-                    @else
-                        {{ $warungs->total() }} warung terbit. Aktifkan GPS untuk menyaring yang mengantar ke lokasimu.
-                    @endif
-                </p>
-            </div>
-
-            <div class="chip-row" aria-label="Urutan dan filter cepat">
-                <a class="chip {{ (! $openOnly && ! $sort) ? 'is-active' : '' }}"
-                   href="{{ request()->fullUrlWithQuery(['buka' => null, 'urut' => null, 'page' => null]) }}"
-                   @if(! $openOnly && ! $sort) aria-pressed="true" @endif>Semua</a>
-                <a class="chip {{ $openOnly ? 'is-active' : '' }}"
-                   href="{{ request()->fullUrlWithQuery(['buka' => $openOnly ? null : 1, 'page' => null]) }}"
-                   @if($openOnly) aria-pressed="true" @endif>Buka sekarang</a>
-                <a class="chip {{ $sort === 'termurah' ? 'is-active' : '' }}"
-                   href="{{ request()->fullUrlWithQuery(['urut' => $sort === 'termurah' ? null : 'termurah', 'page' => null]) }}"
-                   @if($sort === 'termurah') aria-pressed="true" @endif>Termurah</a>
-                @if($search || $categorySlug || $deliveryType || $openOnly || $sort)
-                    <a class="chip" href="{{ route('home', ['lat' => request('lat'), 'lng' => request('lng')]) }}">Reset filter</a>
+<x-public-layout title="Warung sekitar kampus · Warunghub">
+    @php
+        $filters = request()->only(['search', 'kategori', 'delivery', 'buka', 'urut']);
+        $filtered = $search !== '' || $categorySlug || $deliveryType || $openOnly || $sort;
+    @endphp
+    <x-slot:locationPicker>
+        <details class="location-picker" data-popover data-gps-scope="navigate" data-gps-url="{{ route('home', $filters) }}">
+            <summary>
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+                </svg>
+                <span>{{ $area?->name ?? ($hasPoint ? 'Di luar area' : 'Atur lokasi') }}</span>
+            </summary>
+            <div class="drop-panel">
+                @if($hasPoint)
+                    <strong>{{ $point }}</strong>
+                    <p class="meta">{{ $area ? 'Sistem mencocokkannya ke wilayah '.$area->label() : 'Belum ada wilayah layanan yang memuat titik ini' }}</p>
+                    <a class="btn btn-quiet" href="{{ route('home', ['lupa' => 1] + $filters) }}">Lupakan lokasi</a>
+                @else
+                    <strong>Lokasi belum diketahui</strong>
+                    <p class="meta">Gunakan GPS untuk melihat warung yang mengantar ke tempatmu.</p>
                 @endif
+                <button type="button" class="btn btn-primary" data-gps-button>{{ $hasPoint ? 'Perbarui lokasi' : 'Pakai GPS saya' }}</button>
+                <p class="meta" data-gps-status role="status"></p>
             </div>
-        </div>
+        </details>
+    </x-slot:locationPicker>
 
+    <section class="wrap directory">
+        <div class="directory-title">
+            <h1>Warung sekitar</h1>
+        </div>
+        <form id="directory-search" method="GET" action="{{ route('home') }}" role="search">
+            <div class="find-row">
+                <div class="find-input">
+                    <input class="field" type="search" name="search" value="{{ $search }}" aria-label="Cari warung atau menu" placeholder="Cari warung atau menu…" enterkeyhint="search">
+                    <button type="submit" aria-label="Cari">
+                        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                    </button>
+                </div>
+                <details data-popover class="filter-box">
+                    <summary class="btn btn-ghost"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Filter{{ ($openOnly || $deliveryType) ? ' ('.((int) $openOnly + (int) (bool) $deliveryType).')' : '' }}</summary>
+                    <div class="drop-panel">
+                        <label><input type="checkbox" name="buka" value="1" @checked($openOnly)> Buka sekarang</label>
+                        <label for="delivery">Pengantaran</label>
+                        <select class="field" id="delivery" name="delivery">
+                            <option value="">Semua jenis</option>
+                            <option value="mandiri" @selected($deliveryType === 'mandiri')>Kurir warung</option>
+                            <option value="pihak_ketiga" @selected($deliveryType === 'pihak_ketiga')>Pihak ketiga</option>
+                        </select>
+                        <button class="btn btn-primary" type="submit">Terapkan filter</button>
+                    </div>
+                </details>
+            </div>
+            <div class="browse-controls">
+                <div class="category-tabs" role="group" aria-label="Kategori warung">
+                    <label><input class="sr-only" type="radio" name="kategori" value="" @checked(!$categorySlug)>Semua</label>
+                    @foreach($categories as $category)
+                        <label><input class="sr-only" type="radio" name="kategori" value="{{ $category->slug }}" @checked($categorySlug === $category->slug)>{{ $category->name }}</label>
+                    @endforeach
+                </div>
+                <select class="directory-sort" aria-label="Urutkan warung" name="urut" data-sort>
+                    <option value="">Nama A–Z</option>
+                    <option value="termurah" @selected($sort === 'termurah')>Termurah</option>
+                </select>
+            </div>
+        </form>
+        <section class="budget-banner" aria-labelledby="budget-heading">
+            <h2 id="budget-heading">Budget makan <em>hari ini?</em></h2>
+            <p>Pilih budget total untuk cari menu dan cek ongkir.</p>
+            <div class="budget-options">
+                @foreach([15000, 20000, 30000] as $amount)
+                    <a href="{{ route('rekomendasi', ['budget' => $amount, 'draft' => 1]) }}">Rp{{ number_format($amount, 0, ',', '.') }}</a>
+                @endforeach
+                <a href="{{ route('rekomendasi') }}">Lainnya <span aria-hidden="true">→</span></a>
+            </div>
+        </section>
+        <div class="results-note meta">
+            <span>{{ $area ? 'Mengantar ke '.$area->label() : 'Warung terverifikasi' }} · {{ $warungs->total() }} hasil</span>
+            @if($filtered)
+                <a href="{{ route('home') }}" class="underline">Reset filter</a>
+            @elseif($hasPoint && !$area)
+                <a href="{{ route('home', ['lupa'=>1]) }}" class="underline">GPS di luar area · Lupakan lokasi</a>
+            @endif
+        </div>
         @if($warungs->isEmpty())
             <div class="panel p-8">
                 <h2 class="display text-xl">Belum ada warung yang cocok</h2>
@@ -124,7 +90,9 @@
                     @if($openOnly)
                         Tidak ada warung yang sedang buka dan mengantar saat ini. Matikan filter "Buka sekarang" untuk melihat semua warung, termasuk yang tutup.
                     @elseif($hasPoint && ! $area)
-                        Koordinat GPS-mu berada di luar wilayah layanan Warunghub. Coba lagi saat berada di area pilot.
+                        Lokasimu di luar jangkauan. Buka menu lokasi untuk memperbarui atau melupakan titik GPS.
+                    @elseif($search || $categorySlug || $deliveryType)
+                        Coba kata lain atau hapus filter untuk melihat lebih banyak warung.
                     @elseif($area)
                         Wilayah ini belum punya layanan terkonfirmasi. Coba titik lain, atau lihat semua warung yang terbit.
                     @else
@@ -135,103 +103,62 @@
                     @if($openOnly || $sort)
                         <a href="{{ request()->fullUrlWithQuery(['buka' => null, 'urut' => null]) }}" class="btn btn-primary">Tampilkan semua warung</a>
                     @endif
-                    <a href="{{ route('home') }}" class="btn btn-ghost">Reset ke direktori awal</a>
+                    <a href="{{ route('home') }}" class="btn btn-ghost">Hapus pencarian dan filter</a>
                     <a href="{{ route('rekomendasi') }}" class="btn btn-ghost">Cari sesuai budget</a>
                 </div>
             </div>
         @else
-            <ul class="warung-list">
+            <ul class="shop-list">
                 @foreach($warungs as $warung)
                     @php
                         $summary = $summaries[$warung->id];
-                        $link = route('warung.show', ['slug' => $warung->slug]);
+                        $match = $search !== '' ? $warung->menus->first(fn ($menu) => $menu->is_active && mb_stripos($menu->name, $search) !== false) : null;
+                        $link = route('warung.show', ['slug' => $warung->slug] + $filters + request()->only('page'));
                     @endphp
                     <li>
-                        <article class="warung-row" aria-labelledby="warung-{{ $warung->id }}">
-                            <a href="{{ $link }}" class="warung-thumb" tabindex="-1" aria-hidden="true">
+                        <a class="shop {{ $warung->photo ? '' : 'no-photo' }}" href="{{ $link }}{{ $match ? '#menu-'.$match->id : '' }}">
+                            <div class="shop-cover">
                                 @if($warung->photo)
-                                    <img src="{{ asset('storage/'.$warung->photo) }}" alt="" width="640" height="480" loading="lazy" decoding="async">
+                                    <img src="{{ asset('storage/'.$warung->photo) }}" alt="" width="640" height="320" loading="{{ $loop->index < 3 ? 'eager' : 'lazy' }}">
                                 @else
-                                    <span class="thumb-initial">{{ mb_strtoupper(mb_substr($warung->name, 0, 1)) }}</span>
+                                    <span aria-hidden="true">{{ mb_strtoupper(mb_substr($warung->name, 0, 1)) }}</span>
                                 @endif
-                            </a>
-
-                            <div class="warung-main">
-                                <div class="warung-tags flex flex-wrap items-center gap-1">
-                                    <span class="tag tag-{{ $summary['status_tone'] }}">{{ $summary['status_label'] }}</span>
-                                    @foreach($warung->categories as $category)
-                                        <span class="tag">{{ $category->name }}</span>
-                                    @endforeach
-                                </div>
-
-                                <h2 class="warung-name mt-1.5" id="warung-{{ $warung->id }}">
-                                    <a href="{{ $link }}">{{ $warung->name }}</a>
-                                </h2>
-                                <p class="warung-address meta mt-1">{{ $warung->address }}</p>
-                                <p class="warung-schedule meta mt-0.5">
-                                    {{ $summary['today_label'] }}
-                                    @if($summary['last_confirmed'])
-                                        &middot; menu dikonfirmasi {{ $summary['last_confirmed']->format('H:i') }}
-                                    @endif
-                                </p>
-
-                                <div class="warung-facts">
+                                <span class="tag tag-{{ $summary['status_tone'] }}">{{ $summary['status_label'] }}</span>
+                            </div>
+                            <div class="shop-info">
+                                <h2>{{ $warung->name }}</h2>
+                                <p class="meta">{{ $match?->name ?? ($warung->categories->pluck('name')->join(' · ') ?: $warung->address) }}</p>
+                                <div class="shop-cost">
                                     @if($summary['price_from'])
-                                        <span class="warung-price">Mulai Rp{{ number_format($summary['price_from'], 0, ',', '.') }}</span>
+                                        <strong>Mulai Rp{{ number_format($summary['price_from'], 0, ',', '.') }}</strong>
                                     @else
-                                        <span class="fact">Menu belum dikonfirmasi</span>
+                                        <span>{{ $summary['sold_out_count'] ? 'Menu habis' : 'Menu belum dikonfirmasi' }}</span>
                                     @endif
-
-                                    <span class="fact">
-                                        @if($summary['available_count'] > 0)
-                                            <strong>{{ $summary['available_count'] }}</strong> menu tersedia
-                                        @else
-                                            <strong>{{ $summary['sold_out_count'] }}</strong> sedang habis
-                                        @endif
-                                    </span>
-
-                                    <span class="fact fact-delivery">
-                                        <span class="fact-k">Antar</span>
-                                        <strong>{{ $summary['delivery_label'] ?? 'Belum ada layanan' }}</strong>
-                                    </span>
-
-                                    <span class="fact fact-fee">{{ $summary['fee_label'] ?? 'Ongkir belum dikonfirmasi' }}</span>
+                                    <span>{{ $summary['fee_label'] ?? 'Ongkir perlu konfirmasi' }}</span>
                                 </div>
-                            </div>
-
-                            <div class="warung-side">
-                                <a href="{{ $link }}" class="btn btn-primary">Lihat menu</a>
-                                @if($summary['is_open'])
-                                    <a href="{{ $link.'#pesan' }}" class="btn btn-ghost">Pesan</a>
-                                @elseif($summary['next_open'])
-                                    <span class="btn btn-ghost" aria-disabled="true">{{ $summary['next_open'] }}</span>
+                                @if(!$summary['is_open'] && $summary['next_open'])
+                                    <p class="meta">{{ $summary['next_open'] }}</p>
                                 @endif
+                                <span class="sr-only">Lihat menu · {{ $summary['available_count'] }} menu tersedia</span>
                             </div>
-
-                            <span class="warung-chevron" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="m9 6 6 6-6 6"/>
-                                </svg>
-                            </span>
-                        </article>
+                        </a>
                     </li>
                 @endforeach
             </ul>
-
             @if($warungs->hasPages())
-                <nav aria-label="Navigasi halaman" class="mt-6 flex items-center justify-between gap-3">
+                <nav aria-label="Navigasi halaman" class="mt-6 flex items-center justify-between gap-1">
                     @if($warungs->onFirstPage())
-                        <span class="btn btn-ghost" aria-disabled="true">Halaman sebelumnya</span>
+                        <span class="btn btn-ghost" aria-disabled="true">Sebelumnya</span>
                     @else
-                        <a href="{{ $warungs->previousPageUrl() }}" class="btn btn-ghost" rel="prev">Halaman sebelumnya</a>
+                        <a href="{{ $warungs->previousPageUrl() }}" class="btn btn-ghost" rel="prev">Sebelumnya</a>
                     @endif
 
-                    <p class="meta">Halaman {{ $warungs->currentPage() }} dari {{ $warungs->lastPage() }}</p>
+                    <p class="meta">{{ $warungs->currentPage() }} dari {{ $warungs->lastPage() }}</p>
 
                     @if($warungs->hasMorePages())
-                        <a href="{{ $warungs->nextPageUrl() }}" class="btn btn-ghost" rel="next">Halaman berikutnya</a>
+                        <a href="{{ $warungs->nextPageUrl() }}" class="btn btn-ghost" rel="next">Berikutnya</a>
                     @else
-                        <span class="btn btn-ghost" aria-disabled="true">Halaman berikutnya</span>
+                        <span class="btn btn-ghost" aria-disabled="true">Berikutnya</span>
                     @endif
                 </nav>
             @endif

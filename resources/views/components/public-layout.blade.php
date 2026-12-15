@@ -7,31 +7,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="description" content="Warunghub, direktori warung lokal di sekitar kampus. Cek cakupan antar, menu hari ini, dan susun pesanan lewat WhatsApp langsung ke warung.">
-    <meta name="theme-color" content="#f7f6f1">
+    <meta name="theme-color" content="#ffffff">
     <title>{{ $title }}</title>
     <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/apple-touch-icon.png') }}">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/css/directory.css', 'resources/js/app.js'])
 </head>
-<body class="site-body">
+<body class="site-body simple-site">
     <a href="#konten" class="skip-link">Lewati ke konten</a>
 
     <header class="site-header">
         <div class="wrap flex flex-wrap items-center justify-between gap-3 py-3 min-h-16">
             <a href="{{ route('home') }}" class="brand" aria-label="Warunghub, kembali ke beranda">
-                <img class="brand-mark" src="{{ asset('images/warunghub-logo.png') }}" alt="" width="39" height="44" decoding="async">
-                <span class="wordmark">Warung<span>hub</span></span>
+                <x-brand />
             </a>
 
-            <nav aria-label="Navigasi utama" class="flex flex-wrap items-center gap-2">
+            {{ $locationPicker ?? '' }}
+            <nav aria-label="Navigasi utama" class="ml-auto flex items-center gap-2">
+                @unless(request()->routeIs('home'))
                 <a href="{{ route('home') }}" class="nav-link hidden sm:inline" @if(request()->routeIs('home') || request()->routeIs('warung.show')) aria-current="page" @endif>Beranda</a>
-                <a href="{{ route('rekomendasi') }}" class="nav-link" @if(request()->routeIs('rekomendasi')) aria-current="page" @endif>Pilih Budget</a>
+                <a href="{{ route('rekomendasi') }}" class="nav-link desktop-link" @if(request()->routeIs('rekomendasi')) aria-current="page" @endif>Pilih Budget</a>
+                @endunless
                 @auth
-                    <a href="{{ route(auth()->user()->homeRoute()) }}" class="btn btn-primary">Dashboard</a>
+                    <a href="{{ route(auth()->user()->homeRoute()) }}" class="btn btn-ghost desktop-link">Dashboard</a>
                 @else
-                    <a href="{{ route('login') }}" class="nav-link" @if(request()->routeIs('login')) aria-current="page" @endif>Login</a>
-                    <a href="{{ route('register') }}" class="btn btn-primary" @if(request()->routeIs('register')) aria-current="page" @endif>
-                        <span class="hidden sm:inline">Daftar Pemilik Warung</span>
+                    <a href="{{ route('login') }}" class="nav-link desktop-link" @if(request()->routeIs('login')) aria-current="page" @endif>Masuk</a>
+                    <a href="{{ route('register') }}" class="btn btn-ghost desktop-link" @if(request()->routeIs('register')) aria-current="page" @endif>
+                        <span class="hidden sm:inline">Daftar warung</span>
                         <span class="sm:hidden">Daftar</span>
                     </a>
                 @endauth
@@ -52,12 +54,24 @@
         {{ $slot }}
     </main>
 
+    @unless(request()->routeIs('warung.show'))
+        <nav class="mobile-links" aria-label="Navigasi ponsel">
+            <a href="{{ route('home') }}" @if(request()->routeIs('home')) aria-current="page" @endif>Beranda</a>
+            <a href="{{ route('rekomendasi') }}" @if(request()->routeIs('rekomendasi')) aria-current="page" @endif>Budget</a>
+            @auth
+                <a href="{{ route(auth()->user()->homeRoute()) }}">Dashboard</a>
+            @else
+                <a href="{{ route('login') }}">Masuk</a>
+                <a href="{{ route('register') }}">Daftar</a>
+            @endauth
+        </nav>
+    @endunless
+
     <footer class="site-footer">
         <div class="wrap grid gap-6 py-9 sm:grid-cols-[1.4fr_1fr_1fr] sm:items-start">
             <div class="max-w-md">
                 <a href="{{ route('home') }}" class="brand" aria-label="Warunghub, kembali ke beranda">
-                    <img class="brand-mark" src="{{ asset('images/warunghub-logo.png') }}" alt="" width="39" height="44" decoding="async">
-                    <span class="wordmark">Warung<span>hub</span></span>
+                    <x-brand />
                 </a>
                 <p class="mt-2">Direktori warung lokal untuk area kampus. Data menu dikonfirmasi admin dan pemilik warung.</p>
             </div>

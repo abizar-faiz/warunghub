@@ -23,3 +23,33 @@ document.querySelectorAll('form').forEach(function (form) {
         button.disabled = true;
     });
 });
+
+// Restore submit controls when the browser returns a cached page.
+window.addEventListener('pageshow', () => {
+    document.querySelectorAll('[data-default-label]').forEach(button => {
+        button.textContent = button.dataset.defaultLabel;
+        button.disabled = false;
+        delete button.dataset.defaultLabel;
+    });
+});
+
+document.querySelectorAll('[data-popover]').forEach(panel => {
+    document.addEventListener('click', event => {
+        if (!panel.contains(event.target)) panel.open = false;
+    });
+    panel.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            panel.open = false;
+            panel.querySelector('summary').focus();
+        }
+    });
+});
+
+document.querySelectorAll('.category-tabs input, [data-sort]').forEach(control => {
+    control.addEventListener('change', () => control.form.requestSubmit());
+});
+const selectedTab = document.querySelector('.category-tabs input:checked')?.parentElement;
+if (selectedTab) {
+    const strip = selectedTab.parentElement;
+    strip.scrollLeft = selectedTab.offsetLeft - strip.offsetLeft - 16;
+}

@@ -35,7 +35,7 @@
 
     <article class="wrap py-6">
         <nav aria-label="Breadcrumb" class="mb-4">
-            <a href="{{ route('home') }}" class="btn btn-quiet">&larr; Semua warung</a>
+            <a href="{{ route('home', request()->only(['search', 'kategori', 'delivery', 'buka', 'urut', 'page'])) }}" class="btn btn-quiet">&larr; Kembali ke daftar</a>
         </nav>
 
         <header class="grid gap-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
@@ -93,7 +93,7 @@
                 @if($warung->photo)
                     <img class="photo" src="{{ asset('storage/'.$warung->photo) }}" alt="Foto {{ $warung->name }}" width="640" height="360">
                 @else
-                    <span class="photo-placeholder">Foto warung belum tersedia</span>
+                    <a class="btn btn-ghost" href="#menu-hari-ini">Lihat menu hari ini ↓</a>
                 @endif
             </div>
         </header>
@@ -101,7 +101,7 @@
         <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
             <div>
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 class="display text-2xl">Menu hari ini</h2>
+                    <h2 id="menu-hari-ini" class="display text-2xl">Menu hari ini</h2>
                     <p class="meta">Status dari konfirmasi terakhir warung</p>
                 </div>
 
@@ -110,6 +110,13 @@
                         Warung belum menambahkan menu aktif. Tanyakan menu hari ini lewat WhatsApp.
                     </div>
                 @else
+                    @if($menuRows->count() > 1)
+                        <nav class="menu-index" aria-label="Lompat ke jenis menu">
+                            @foreach($menuRows->keys() as $type)
+                                <a class="chip" href="#group-{{ $type }}">{{ $typeLabels[$type] ?? ucfirst($type) }}</a>
+                            @endforeach
+                        </nav>
+                    @endif
                     @foreach($menuRows as $type => $rows)
                         <section class="menu-group" aria-labelledby="group-{{ $type }}">
                             <div class="menu-group-head">
@@ -119,7 +126,7 @@
 
                             @foreach($rows as $row)
                                 @php $menu = $row['menu']; @endphp
-                                <div class="menu-item" data-menu-id="{{ $menu->id }}" data-unavailable="{{ $row['status'] === 'tersedia' ? 'false' : 'true' }}">
+                                <div class="menu-item" id="menu-{{ $menu->id }}" data-menu-id="{{ $menu->id }}" data-unavailable="{{ $row['status'] === 'tersedia' ? 'false' : 'true' }}">
                                     <div>
                                         <div class="flex flex-wrap items-baseline gap-2">
                                             <h4 class="font-bold">{{ $menu->name }}</h4>
@@ -237,7 +244,7 @@
                 </div>
             </div>
 
-            <aside class="order-panel order-panel--desktop" id="pesan" aria-labelledby="pesan-judul">
+            <aside class="order-panel order-panel--desktop" id="pesan" tabindex="-1" aria-labelledby="pesan-judul">
                 <h2 id="pesan-judul">Pesananmu</h2>
 
                 <div class="order-lines" id="orderLines">
@@ -281,7 +288,7 @@
                 <div class="order-lines" aria-live="polite">
                     <div class="order-line"><span>Subtotal</span><span class="money" id="orderSubtotal">Rp0</span></div>
                     <div class="order-line"><span>Ongkir</span><span id="orderFee">{{ $summary['fee_label'] ?? 'Perlu konfirmasi' }}</span></div>
-                    <div class="order-line"><span>Estimasi</span><span class="money" id="orderTotal">Rp0</span></div>
+                    <div class="order-line"><span>Estimasi</span><span class="money" id="orderTotal" aria-live="polite">Rp0</span></div>
                 </div>
 
                 <p class="meta" id="orderNotice">
@@ -306,12 +313,10 @@
 
     <div class="sticky-cta" aria-hidden="false">
         <div>
-            <p class="meta">Total estimasi</p>
+            <p class="meta" id="stickyLabel">Total estimasi</p>
             <p class="money text-base" id="stickyTotal">Rp0</p>
         </div>
-        <button type="button" class="btn btn-primary" id="waOpenSticky" data-open="{{ $summary['is_open'] ? '1' : '0' }}">
-            {{ $summary['is_open'] ? 'Pesan via WhatsApp' : 'Tanya ketersediaan' }}
-        </button>
+        <a class="btn btn-primary" href="#pesan">Cek pesanan</a>
     </div>
 
     <script>
@@ -348,13 +353,22 @@
                 const chosen = Object.keys(state).filter((id) => state[id] > 0);
                 const subtotal = chosen.reduce((sum, id) => sum + menus[id].price * state[id], 0);
 
+                linesEl.replaceChildren();
                 if (chosen.length === 0) {
                     linesEl.innerHTML = '<p class="order-empty">Belum ada menu dipilih. Tambahkan dengan tombol + di daftar menu.</p>';
                 } else {
-                    linesEl.innerHTML = chosen.map(function (id) {
+                    chosen.forEach(function (id) {
                         const menu = menus[id];
-                        return '<div class="order-line"><span>' + state[id] + 'x ' + menu.name + '</span><span class="money">' + rupiah(menu.price * state[id]) + '</span></div>';
-                    }).join('');
+                        const row = document.createElement('div');
+                        row.className = 'order-line';
+                        const name = document.createElement('span');
+                        name.textContent = state[id] + ' × ' + menu.name;
+                        const cost = document.createElement('span');
+                        cost.className = 'money';
+                        cost.textContent = rupiah(menu.price * state[id]);
+                        row.append(name, cost);
+                        linesEl.append(row);
+                    });
                 }
 
                 const people = peopleCount();
@@ -387,7 +401,9 @@
                         : 'Warung tutup. Kamu bisa mengirim pertanyaan ketersediaan.');
 
                 document.getElementById('waOpen').disabled = isOpen && (subtotal === 0 || belowMinimum);
-                document.getElementById('waOpenSticky').disabled = isOpen && (subtotal === 0 || belowMinimum);
+                document.getElementById('stickyLabel').textContent = belowMinimum
+                    ? 'Kurang ' + rupiah(rule.minimum - subtotal)
+                    : 'Total estimasi';
             }
 
             function step(menuId, delta) {
@@ -398,6 +414,7 @@
                 state[menuId] = Math.max(0, Math.min(20, (state[menuId] || 0) + delta));
                 document.querySelector('[data-menu-id="' + menuId + '"] output').textContent = state[menuId];
                 document.querySelector('[data-menu-id="' + menuId + '"] [data-step="-1"]').disabled = state[menuId] === 0;
+                document.querySelector('[data-menu-id="' + menuId + '"] [data-step="1"]').disabled = state[menuId] >= 20;
                 render();
             }
 
@@ -474,7 +491,6 @@
             }
 
             document.getElementById('waOpen').addEventListener('click', openWhatsApp);
-            document.getElementById('waOpenSticky').addEventListener('click', openWhatsApp);
             document.getElementById('waCopy').addEventListener('click', copyPhone);
             document.getElementById('orderPeople').addEventListener('input', render);
 
