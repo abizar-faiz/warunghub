@@ -2,7 +2,6 @@
 
 Direktori warung lokal untuk area kampus: pencarian warung, cakupan antar terverifikasi, status menu harian, dan rekomendasi makan sesuai budget yang bisa langsung ditanyakan ke warung lewat WhatsApp. Tidak ada akun pelanggan, checkout, atau pembayaran di aplikasi.
 
-Acuan produk: `Warunghub_PRD_v1.1.md`.
 
 ## Stack
 
