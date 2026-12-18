@@ -64,6 +64,7 @@
                 <a href="{{ route('login') }}">Masuk</a>
                 <a href="{{ route('register') }}">Daftar</a>
             @endauth
+            <x-instagram-link />
         </nav>
     @endunless
 
@@ -74,6 +75,7 @@
                     <x-brand />
                 </a>
                 <p class="mt-2">Direktori warung lokal untuk area kampus. Data menu dikonfirmasi admin dan pemilik warung.</p>
+                <x-instagram-link />
             </div>
             <div>
                 <p class="eyebrow">Kredit</p>

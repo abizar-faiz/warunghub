@@ -30,7 +30,9 @@ class SmokeTest extends TestCase
         $area = Location::where('name', 'Sukabirus')->firstOrFail();
         $gps = '?lat='.$area->latitude.'&lng='.$area->longitude;
 
-        $this->get('/')->assertOk()->assertSee('Warung terverifikasi');
+        $this->get('/')->assertOk()->assertSee('Warung terverifikasi')
+            ->assertSee('href="https://www.instagram.com/warunghubapp/"', false)
+            ->assertSeeText('@warunghubapp');
         $this->get('/'.$gps)->assertOk()->assertSee($area->name);
         $this->get('/warung/'.$warung->slug)->assertOk()->assertSee($warung->name);
         $this->get('/rekomendasi')->assertOk()->assertSee('Pilih budget');
